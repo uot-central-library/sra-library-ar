@@ -38,7 +38,12 @@ export function pagesTarget(url) {
   return owner && repo ? { owner, repo, path: [...rest.slice(0, -1), 'graph.json'].join('/') } : null;
 }
 
-const encode = text => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
+export function encode(text) {
+  const bytes = new TextEncoder().encode(text);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
 const decode = base64 => new TextDecoder().decode(Uint8Array.from(atob(base64.replace(/\s/g, '')), c => c.charCodeAt(0)));
 
 export function githubPublisher({ owner, repo, path }) {

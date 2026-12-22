@@ -1,4 +1,4 @@
-import { emptyGraph, hasGeo, hasLocal, measure, validate } from './graph.mjs';
+import { emptyGraph, hasGeo, hasLocal, measure, norm, validate } from './graph.mjs';
 import { $, drawMap, el } from './ui.mjs';
 import { githubPublisher, pagesTarget, serverPublisher } from './publish.mjs';
 
@@ -8,11 +8,26 @@ const read = text => validate(JSON.parse(text));
 
 let g, past = [], future = [], selected = null, linking = false;
 try { g = read(localStorage.getItem(KEY)); }
-catch { g = await fetch('graph.json').then(r => r.json()).then(validate).catch(emptyGraph); }
+catch {
+  g = await fetch('graph.json', { cache: 'no-cache' }).then(r => r.json()).then(validate).catch(emptyGraph);
+  try { localStorage.setItem('uotnav.basis', JSON.stringify(g)); } catch { /* asked again at publish */ }
+}
 selected = g.nodes.at(-1)?.id ?? null;
 
 const node = (id, graph = g) => graph.nodes.find(n => n.id === id);
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch { status('تعذر الحفظ على الجهاز. نزّل الملف.'); } };
+function save() {
+  try { localStorage.setItem(KEY, JSON.stringify(g)); return true; }
+  catch { status('تعذر الحفظ على الجهاز. نزّل الملف الآن.'); return false; }
+}
+// The published map this draft was built from: publishing over anything else needs a yes.
+const BASIS = 'uotnav.basis';
+// Held per tab, so another tab publishing does not silently move this draft's basis.
+let basis = null;
+try { basis = localStorage.getItem(BASIS); } catch { /* asked again at publish */ }
+const remember = graph => {
+  basis = JSON.stringify(graph);
+  try { localStorage.setItem(BASIS, basis); } catch { /* asked again at publish */ }
+};
 
 // Every edit goes through here: validated, undoable, saved.
 function change(mutate) {
@@ -22,8 +37,7 @@ function change(mutate) {
   past = [...past.slice(-49), before];
   future = [];
   g = next;
-  save();
-  status('حُفظ');
+  if (save()) status('حُفظ');
   render();
   return true;
 }
@@ -36,16 +50,25 @@ function travel(from, to) {
   render();
 }
 
-const newId = graph => { let n = graph.nodes.length + 1; while (node(`n${n}`, graph)) n++; return `n${n}`; };
+// Never reused: a printed sign must not come to mean another place.
+const newId = () => `n${[...crypto.getRandomValues(new Uint8Array(6))].map(b => b.toString(16).padStart(2, '0')).join('')}`;
 const connect = (graph, a, b) => {
-  if (a && a !== b && !graph.edges.some(e => (e.a === a && e.b === b) || (e.a === b && e.b === a))) graph.edges.push({ a, b, verified: false });
+  if (!a || a === b || graph.edges.some(e => (e.a === a && e.b === b) || (e.a === b && e.b === a))) return;
+  graph.edges.push({ a, b, verified: false });
+  // Without a facing a sign cannot set the arrow. Default: the student walks toward it, on the wall ahead.
+  const from = node(a, graph), to = node(b, graph);
+  if (hasLocal(from) && hasLocal(to)) {
+    const bearing = Math.round(measure(from, to).bearing);
+    from.face ??= bearing;
+    to.face ??= bearing;
+  }
 };
 
 // A new point hangs off the selected one when they share a frame.
 function addNode(position) {
   let id;
   const ok = change(d => {
-    id = newId(d);
+    id = newId();
     const from = node(selected, d);
     d.nodes.push({ id, nameAr: `نقطة ${d.nodes.length + 1}`, nameEn: `Point ${d.nodes.length + 1}`, ...position });
     if (from && (hasLocal(position) ? hasLocal(from) : hasGeo(from))) connect(d, selected, id);
@@ -234,6 +257,7 @@ $('server').hidden = !publisher;
 if (target) {
   $('secretLabel').textContent = `مفتاح GitHub (للمستودع ${target.repo} فقط)`;
   $('tokenHelp').hidden = false;
+  $('password').autocomplete = 'off';
 }
 const guard = action => async () => { try { await action(); } catch (e) { status(e.message); } };
 const later = () => (target ? ' يظهر للطلاب خلال دقائق.' : '');
@@ -242,6 +266,7 @@ async function versions() {
     const b = el('button', { type: 'button', textContent: `رجوع للنسخة ${v.label}` });
     b.onclick = guard(async () => {
       await publisher.restore(v.id);
+      // The draft no longer matches what is live, so the next publish will ask.
       status('نُشرت النسخة القديمة من جديد.' + later());
       await versions();
     });
@@ -255,17 +280,40 @@ $('login').onclick = guard(async () => {
   status('تم الدخول');
   await versions();
 });
+// What a student would miss, said before it goes live.
+function problems() {
+  const found = [];
+  const unverified = g.edges.filter(e => !e.verified).length;
+  if (!g.demo && unverified) found.push(`${unverified} مقطع غير مؤكد لن يظهر للطلاب.`);
+  const mute = g.nodes.filter(n => n.qr && hasLocal(n) && n.face == null).map(n => n.nameAr);
+  if (mute.length) found.push(`ملصقات بلا اتجاه (لن يظهر السهم عندها): ${mute.join('، ')}.`);
+  return found;
+}
 $('publish').onclick = guard(async () => {
+  const live = JSON.stringify(await publisher.load());
+  const found = problems();
+  if (live !== basis) found.unshift('الخريطة المنشورة تغيّرت أو لم تُحمَّل في هذه المسودة. النشر سيستبدلها.');
+  if (found.length && !confirm(`${found.join('\n')}\n\nنشر رغم ذلك؟`)) return status('لم يُنشر.');
   await publisher.publish(g);
+  remember(g);
   status('تم النشر.' + later());
   await versions();
 });
 $('pull').onclick = guard(async () => {
-  replace(await publisher.load());
+  const live = await publisher.load();
+  replace(live);
+  remember(live);
   status('حُمّلت الخريطة المنشورة. التراجع يعيد مسودتك.');
 });
 
 $('base').value = localStorage.getItem('uotnav.base') || new URL('index.html', location.href).href;
+// The neighbour closest to the facing direction, so whoever mounts the sign needs no degrees.
+function facingName(n) {
+  const near = g.edges.filter(e => e.a === n.id || e.b === n.id).map(e => node(e.a === n.id ? e.b : e.a)).filter(hasLocal)
+    .map(o => ({ o, off: Math.abs(norm(measure(n, o).bearing - n.face)) })).sort((x, y) => x.off - y.off)[0];
+  if (!near) return `${n.face}°`;
+  return near.off < 45 ? near.o.nameAr : near.off > 135 ? `عكس ${near.o.nameAr}` : `${n.face}° على المخطط`;
+}
 $('makeQr').onclick = () => {
   let base;
   try { base = new URL($('base').value); } catch { return status('اكتب عنواناً صحيحاً.'); }
@@ -280,6 +328,7 @@ $('makeQr').onclick = () => {
     const sheet = el('div', { className: 'sheet' });
     sheet.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); // library output of an app-built URL
     sheet.prepend(el('h2', {}, n.nameAr), el('p', { dir: 'ltr' }, n.nameEn));
+    if (hasLocal(n) && n.face != null) sheet.append(el('p', { className: 'mount' }, `للتعليق: من يقرأ الملصق يكون وجهه باتجاه ${facingName(n)}.`));
     sheet.dataset.url = url.href;
     return sheet;
   }));

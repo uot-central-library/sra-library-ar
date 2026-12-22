@@ -1,4 +1,4 @@
-import { hasGeo, measure, norm, validate } from './graph.mjs';
+import { hasGeo, hasLocal, measure, norm, shortestPath, validate } from './graph.mjs';
 import { cameraHeading, leg, parseSign, start, step, view } from './guide.mjs';
 import { $, drawMap, el, setText } from './ui.mjs';
 
@@ -30,8 +30,9 @@ const T = {
 const params = new URLSearchParams(location.search);
 const draft = params.get('draft') === '1';
 let lang = localStorage.getItem('uotnav.lang') || (navigator.language.startsWith('en') ? 'en' : 'ar');
-let g, state = null, pos = null, stream = null, watch = null, timers = [];
-let yaw = null, compass = null, seen = 0, offset = null, northOffset = null, wrongSince = 0;
+let g, state = null, pos = null, stream = null, watch = null, timers = [], wakeLock = null, session = 0;
+let lastSign = null, missed = 0;
+let yaw = null, compass = null, compassSeen = 0, yawSeen = 0, offset = null, northOffset = null, wrongSince = 0;
 
 const t = k => T[lang][k];
 const name = n => n[lang === 'ar' ? 'nameAr' : 'nameEn'];
@@ -62,10 +63,9 @@ function paint() {
 
 // Outdoors the compass gives a true bearing. Indoors only the relative yaw is trusted, reset at each sign.
 function heading() {
-  if (Date.now() - seen > 3000) return null;
-  const current = leg(state);
-  if (current?.mode === 'outdoor') return compass;
-  return yaw === null || offset === null ? null : norm(yaw + offset);
+  // Each source expires on its own: a silent compass must not live on the gyroscope's events.
+  if (state.joining || leg(state)?.mode === 'outdoor') return Date.now() - compassSeen > 3000 ? null : compass;
+  return Date.now() - yawSeen > 3000 || yaw === null || offset === null ? null : norm(yaw + offset);
 }
 
 function calibrate() {
@@ -77,16 +77,17 @@ function calibrate() {
 function onMotion(e) {
   const h = cameraHeading(e.alpha, e.beta, e.gamma);
   if (h === null) return;
+  const now = Date.now();
   if (Number.isFinite(e.webkitCompassHeading)) { // iOS: relative alpha plus a compass reading
     if (Math.abs(e.beta) < 60) northOffset = e.webkitCompassHeading - h;
     compass = norm(northOffset === null ? e.webkitCompassHeading : h + northOffset);
-    yaw = h;
+    compassSeen = now;
   } else if (e.absolute) {
     compass = h;
-    if (e.type === 'deviceorientationabsolute') yaw ??= h;
+    compassSeen = now;
   }
-  if (e.type === 'deviceorientation' || yaw === null) yaw = h;
-  seen = Date.now();
+  // Android sends both streams with different zeros: stick to the relative one for the gyroscope.
+  if (e.type === 'deviceorientation') { yaw = h; yawSeen = now; }
   update();
 }
 
@@ -120,8 +121,9 @@ function update() {
 }
 
 function render() {
-  const current = leg(state);
-  drawMap($('map'), g, { indoor: (current?.mode ?? measure(...state.path.slice(-2).map(id => g.nodes.find(n => n.id === id))).mode) === 'indoor', path: state.path, here: state.path[state.i], goal: state.to, pos });
+  const at = g.nodes.find(n => n.id === state.path[state.i]);
+  const indoor = !state.joining && (leg(state) ? leg(state).mode === 'indoor' : hasLocal(at));
+  drawMap($('map'), g, { indoor, path: state.path, here: at.id, goal: state.to, pos });
   update();
 }
 
@@ -147,8 +149,14 @@ function scan() {
   const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const code = jsQR(image.data, image.width, image.height, { inversionAttempts: 'dontInvert' });
   const id = code && parseSign(code.data);
-  if (!id || !g.nodes.some(n => n.id === id)) return;
-  send({ type: 'at', node: id });
+  if (!id || !g.nodes.some(n => n.id === id)) {
+    if (++missed >= 3) lastSign = null;
+    return;
+  }
+  missed = 0;
+  // A sign still in view must not drag the student back after "I reached it".
+  if (id !== lastSign) send({ type: 'at', node: id });
+  lastSign = id;
   // Only a centred sign tells which way the phone is facing.
   const { topLeftCorner: a, bottomRightCorner: b } = code.location;
   if (state.path[state.i] === id && Math.abs((a.x + b.x) / 2 / image.width - 0.5) < 0.2) calibrate();
@@ -158,22 +166,30 @@ const locate = () => new Promise((resolve, reject) => navigator.geolocation.getC
   p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy }), reject,
   { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 }));
 
-const nearest = point => g.nodes.filter(hasGeo).reduce((best, n) => (measure(point, n).distance < measure(point, best).distance ? n : best));
+// Only points that actually lead to the destination.
+const nearest = (point, to, options) => g.nodes.filter(n => hasGeo(n) && shortestPath(g, n.id, to, options))
+  .reduce((best, n) => (!best || measure(point, n).distance < measure(point, best).distance ? n : best), null);
 
 async function begin() {
   let from = chosen('from');
   const to = chosen('to');
   // iOS grants motion access only from a tap, so ask before anything slow.
+  // No automatic calibration: only a sign in the camera or the student's own tap says which way they face.
   try { await globalThis.DeviceOrientationEvent?.requestPermission?.(); } catch { /* shown as no compass */ }
+  const options = { allowUnverified: draft || g.demo };
   if (from === 'gps') {
     setText('homeStatus', t('locating'));
     try { pos = await locate(); } catch { setText('homeStatus', t('noLocation')); return; }
-    const closest = nearest(pos), away = measure(pos, closest).distance;
-    // Too far to guide: an arrow from across town would point through buildings.
-    if (away > 150) { setText('homeStatus', T[lang].far(Math.round(away))); return; }
+    if (!(pos.accuracy <= 30)) { setText('homeStatus', t('weak')); return; }
+    const closest = nearest(pos, to, options);
+    if (!closest) { setText('homeStatus', t('noRoute')); return; }
+    const away = measure(pos, closest).distance;
+    // Too far to guide: a straight arrow would point through buildings.
+    if (away > 60) { setText('homeStatus', T[lang].far(Math.round(away))); return; }
     from = closest.id;
+    options.join = away > 10;
   }
-  state = start(g, from, to, { allowUnverified: draft || g.demo });
+  state = start(g, from, to, options);
   if (!state) { setText('homeStatus', t('noRoute')); return; }
   setText('homeStatus', '');
   $('home').hidden = true;
@@ -187,25 +203,35 @@ async function begin() {
       if (!send({ type: 'gps', ...pos })) render();
     }, () => { pos = null; update(); }, { enableHighAccuracy: true, maximumAge: 1000 });
   }
+  const mine = ++session;
+  wakeLock = await navigator.wakeLock?.request('screen').catch(() => null);
+  let camera = null;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-    $('video').srcObject = stream;
+    camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    // "End" may have been pressed while the permission prompt was open.
+    if (mine !== session) { camera.getTracks().forEach(tr => tr.stop()); return; }
+    stream = camera;
+    $('video').srcObject = camera;
     await $('video').play();
-  } catch { stream = null; }
-  if (!state) return; // ended while the permission prompt was open
+  } catch {
+    camera?.getTracks().forEach(tr => tr.stop());
+    stream = null;
+  }
+  if (mine !== session) return;
   timers = [setInterval(scan, 350), setInterval(update, 500)];
-  // Opened from a sign: the student is facing it.
-  setTimeout(() => { if (state && offset === null && params.get('at') === state.path[0]) calibrate(); }, 700);
   update();
 }
 
 function end() {
+  session++;
   stream?.getTracks().forEach(tr => tr.stop());
+  wakeLock?.release();
   if (watch != null) navigator.geolocation.clearWatch(watch);
   timers.forEach(clearInterval);
   removeEventListener('deviceorientation', onMotion);
   removeEventListener('deviceorientationabsolute', onMotion);
-  stream = state = pos = yaw = compass = offset = northOffset = watch = null;
+  stream = state = pos = yaw = compass = offset = northOffset = watch = wakeLock = lastSign = null;
+  timers = [];
   $('guide').hidden = true;
   $('home').hidden = false;
 }

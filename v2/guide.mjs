@@ -5,7 +5,8 @@ const byId = (g, id) => g.nodes.find(n => n.id === id);
 
 export function start(g, from, to, options = {}) {
   const path = shortestPath(g, from, to, options);
-  return path && { g, to, options, path, i: 0, legStartBearing: null };
+  // join: a GPS start stands near the first node, not on it, so walk there first.
+  return path && { g, to, options, path, i: 0, legStartBearing: null, joining: Boolean(options.join) };
 }
 
 // The leg being walked, or null at the destination.
@@ -15,7 +16,12 @@ export function leg(s) {
   return { from: a, to: b, ...measure(a, b) };
 }
 
-const advance = (s, i) => ({ ...s, i, legStartBearing: i ? measure(byId(s.g, s.path[i - 1]), byId(s.g, s.path[i])).bearing : null });
+function advance(s, i) {
+  const previous = i ? measure(byId(s.g, s.path[i - 1]), byId(s.g, s.path[i])) : null;
+  const next = i < s.path.length - 1 ? measure(byId(s.g, s.path[i]), byId(s.g, s.path[i + 1])) : null;
+  // A plan bearing and a compass bearing cannot be compared.
+  return { ...s, i, joining: false, legStartBearing: previous && previous.mode === next?.mode ? previous.bearing : null };
+}
 const radius = accuracy => Math.min(Math.max(accuracy, 6), 15);
 
 function distanceToSegment(pos, a, b) {
@@ -26,18 +32,35 @@ function distanceToSegment(pos, a, b) {
 
 export function step(s, event) {
   if (!s) return s;
-  if (event.type === 'reached') return leg(s) ? advance(s, s.i + 1) : s;
+  if (event.type === 'reached') {
+    if (s.joining) return { ...s, joining: false };
+    return leg(s) ? advance(s, s.i + 1) : s;
+  }
   if (event.type === 'at') { // a QR sign: the only certain position indoors
     const i = s.path.indexOf(event.node);
-    if (i >= 0) return i === s.i ? s : advance(s, i);
+    if (i >= 0) return i !== s.i ? advance(s, i) : s.joining ? { ...s, joining: false } : s;
     const rerouted = start(s.g, event.node, s.to, s.options);
     return rerouted || s;
   }
   if (event.type === 'gps') { // outdoors only; GPS is meaningless inside
     if (!(event.accuracy <= 30)) return s;
-    let next = s;
-    while (leg(next)?.mode === 'outdoor' && Math.hypot(...geoOffset(event, leg(next).to)) <= radius(event.accuracy)) next = advance(next, next.i + 1);
-    return next;
+    const r = radius(event.accuracy);
+    if (s.joining && Math.hypot(...geoOffset(event, byId(s.g, s.path[s.i]))) <= r) return { ...s, joining: false };
+    if (leg(s)?.mode !== 'outdoor') return s;
+    const off = i => distanceToSegment(event, byId(s.g, s.path[i]), byId(s.g, s.path[i + 1]));
+    // The furthest outdoor leg ahead that was reached or is being walked, so a missed corner does not pull the student back.
+    let target = s.i;
+    for (let i = s.i; i < s.path.length - 1; i++) {
+      const [from, to] = [byId(s.g, s.path[i]), byId(s.g, s.path[i + 1])];
+      if (measure(from, to).mode !== 'outdoor') break;
+      // Skipping further than the next point needs proof of having left this leg: routes can loop back.
+      const left = () => off(s.i) > Math.max(25, event.accuracy);
+      if (Math.hypot(...geoOffset(event, to)) <= r && (i === s.i || left())) target = i + 1;
+      else if (i > target && off(i) <= r && left()) target = i;
+    }
+    if (target !== s.i) return advance(s, target);
+    const joined = s.joining && off(s.i) <= r;
+    return joined ? { ...s, joining: false } : s;
   }
   return s;
 }
@@ -45,19 +68,21 @@ export function step(s, event) {
 // What to show now. heading is in the same frame as the current leg, or null.
 export function view(s, { heading = null, pos = null } = {}) {
   const current = leg(s);
-  if (!current) return { arrived: true, node: byId(s.g, s.to) };
-  let { distance, bearing } = current, offRoute = false;
-  if (current.mode === 'outdoor' && pos && pos.accuracy <= 30) {
-    const [east, north] = geoOffset(pos, current.to);
+  if (!current && !s.joining) return { arrived: true, node: byId(s.g, s.to) };
+  const target = s.joining ? byId(s.g, s.path[s.i]) : current.to;
+  const mode = s.joining ? 'outdoor' : current.mode;
+  let distance = current?.distance ?? 0, bearing = current?.bearing ?? 0, offRoute = false;
+  if (mode === 'outdoor' && pos && pos.accuracy <= 30) {
+    const [east, north] = geoOffset(pos, target);
     distance = Math.hypot(east, north);
     bearing = norm(Math.atan2(east, north) * 180 / Math.PI);
-    offRoute = hasGeo(current.from) && distanceToSegment(pos, current.from, current.to) > Math.max(25, pos.accuracy);
+    offRoute = !s.joining && hasGeo(current.from) && distanceToSegment(pos, current.from, current.to) > Math.max(25, pos.accuracy);
   }
   let remaining = distance;
-  for (let i = s.i + 1; i < s.path.length - 1; i++) remaining += measure(byId(s.g, s.path[i]), byId(s.g, s.path[i + 1])).distance;
+  for (let i = s.i + (s.joining ? 0 : 1); i < s.path.length - 1; i++) remaining += measure(byId(s.g, s.path[i]), byId(s.g, s.path[i + 1])).distance;
   const delta = heading === null ? null : norm(bearing - heading);
-  const before = s.legStartBearing ?? (hasLocal(current.from) ? current.from.face : null) ?? current.bearing;
-  return { arrived: false, mode: current.mode, to: current.to, distance, remaining, delta, turn: turnKind(delta ?? current.bearing - before), offRoute };
+  const before = s.joining ? bearing : s.legStartBearing ?? (hasLocal(current.from) ? current.from.face : null) ?? bearing;
+  return { arrived: false, mode, to: target, distance, remaining, delta, turn: turnKind(delta ?? bearing - before), offRoute };
 }
 
 export function turnKind(delta) {
