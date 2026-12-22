@@ -1,6 +1,7 @@
 import { hasGeo, hasLocal, measure, norm, shortestPath, validate } from './graph.mjs';
 import { leg, start, step, steps, view } from './guide.mjs';
 import { createCompass } from './compass.mjs';
+import { firstGoodFix } from './locate.mjs';
 import { saveForOffline } from './offline.mjs';
 import { readSign } from './signs.mjs';
 import { insidePlaces, placeGroups } from './places.mjs';
@@ -13,6 +14,7 @@ const draft = params.get('draft') === '1';
 let lang = localStorage.getItem('uotnav.lang') || (navigator.language.startsWith('en') ? 'en' : 'ar');
 let g, state = null, pos = null, stream = null, watch = null, timers = [], wakeLock = null, session = 0;
 let lastSign = null, missed = 0, wrongSince = 0, offline = 'saving';
+let whereText = () => '', fromChosen = false, stopScan = null;
 const compass = createCompass(() => update());
 const voice = createVoice();
 
@@ -61,6 +63,7 @@ function paint() {
   // Destinations list the far rooms first: they are what visitors come for.
   picker('to', groups.map(x => ({ area: x.area, places: [...x.places].reverse() })), params.get('to'));
   $('stepFreeRow').hidden = !g.edges.some(e => e.stairs);
+  setText('where', whereText());
   if (state) { $('inside').dataset.door = ''; render(); }
   showOffline();
 }
@@ -174,7 +177,74 @@ const locate = () => new Promise((resolve, reject) => navigator.geolocation.getC
 const nearest = (point, to, options) => g.nodes.filter(n => hasGeo(n) && shortestPath(g, n.id, to, options))
   .reduce((best, n) => (!best || measure(point, n).distance < measure(point, best).distance ? n : best), null);
 
+function showWhere(text) {
+  whereText = text;
+  setText('where', whereText());
+}
+
+// Outdoors, GPS picks the start by itself. A sign link, or the visitor's own choice, always wins.
+async function autoLocate() {
+  if (params.has('at') || !g.nodes.some(hasGeo)) return;
+  showWhere(() => t('locating'));
+  const fix = await firstGoodFix();
+  if (state || fromChosen || params.has('at')) return;
+  const closest = fix && nearest(fix, chosen('to'), { allowUnverified: draft || g.demo });
+  const gps = document.querySelector('input[name=from][value=gps]');
+  if (!closest || measure(fix, closest).distance > 60 || !gps) return showWhere(() => t('scanHint'));
+  gps.checked = true;
+  showWhere(() => T[lang].near(name(closest), Math.round(fix.accuracy)));
+}
+
+// Reading a sign from the home screen: the way to be found indoors, where GPS cannot.
+async function scanForStart() {
+  if (stopScan) return stopScan();
+  let camera = null, timer = null, stopped = false;
+  stopScan = () => {
+    stopped = true;
+    stopScan = null;
+    clearInterval(timer);
+    camera?.getTracks().forEach(tr => tr.stop());
+    $('scanView').hidden = true;
+    $('scanSign').setAttribute('aria-pressed', 'false');
+  };
+  $('scanSign').setAttribute('aria-pressed', 'true');
+  const view = $('scanView');
+  try {
+    const got = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+    if (stopped) return got.getTracks().forEach(tr => tr.stop());
+    camera = got;
+    view.srcObject = camera;
+    view.hidden = false;
+    await view.play();
+  } catch {
+    stopScan?.();
+    return showWhere(() => t('noCam'));
+  }
+  if (stopped) return;
+  timer = setInterval(() => {
+    const found = readSign(view), node = found && g.nodes.find(n => n.id === found.id);
+    if (!node) return;
+    stopScan();
+    startAt(node);
+  }, 350);
+}
+
+// Same effect as opening the sign's link, without leaving the page.
+function startAt(node) {
+  const url = new URL(location.href);
+  url.searchParams.set('at', node.id);
+  history.replaceState(null, '', url);
+  params.set('at', node.id);
+  setText('homeStatus', '');
+  $('from').replaceChildren();
+  $('fromArea').replaceChildren();
+  showWhere(() => T[lang].atSign(name(node), node.floor));
+  paint();
+}
+
 async function begin() {
+  stopScan?.();
+  showWhere(() => '');
   let from = chosen('from');
   const to = chosen('to');
   // iOS grants motion access only from a tap, so ask before anything slow.
@@ -254,10 +324,13 @@ async function load() {
 }
 
 for (const id of ['fromArea', 'toArea']) $(id).onchange = paint;
+for (const id of ['from', 'fromArea']) $(id).addEventListener('change', () => { fromChosen = true; showWhere(() => ''); });
+$('scanSign').onclick = scanForStart;
 $('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('uotnav.lang', lang); paint(); };
 $('start').onclick = async () => {
-  $('start').disabled = true; // a second tap while GPS is searching would start two walks
-  try { await begin(); } finally { $('start').disabled = false; }
+  // A second tap, or a scan, while GPS is searching would start two walks or leave the camera on.
+  $('start').disabled = $('scanSign').disabled = true;
+  try { await begin(); } finally { $('start').disabled = $('scanSign').disabled = false; }
 };
 $('reached').onclick = () => send({ type: 'reached' });
 $('facing').onclick = calibrate;
@@ -271,5 +344,7 @@ $('stop').onclick = end;
 paint();
 try { g = validate(await load()); paint(); }
 catch { $('banner').hidden = false; setText('banner', t('loadError')); $('start').disabled = true; }
+$('scanSign').disabled = !g;
+if (g) autoLocate(); // not awaited: the visitor can choose while GPS searches
 offline = await saveForOffline() ? 'saved' : 'unsaved';
 showOffline();

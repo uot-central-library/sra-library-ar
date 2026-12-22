@@ -21,6 +21,9 @@
 
 <main id="home">
   <div class="intro"><img class="mascot" src="mascot.png" alt="" width="80" height="80"><p data-t="intro"></p></div>
+  <p id="where" role="status"></p>
+  <div class="row"><button id="scanSign" type="button" aria-pressed="false" data-t="scanSign" disabled></button></div>
+  <video id="scanView" playsinline muted hidden></video>
   <fieldset><legend data-t="from"></legend><div id="fromArea" class="areas"></div><div id="from" class="pick"></div></fieldset>
   <fieldset><legend data-t="to"></legend><div id="toArea" class="areas"></div><div id="to" class="pick"></div></fieldset>
   <label id="stepFreeRow" hidden><input id="stepFree" type="checkbox"><span data-t="stepFree"></span></label>
