@@ -35,6 +35,7 @@ export function createCompass(onChange) {
     outdoors: () => fresh(compass, compassAt),
     indoors: () => (yaw === null || offset === null ? null : fresh(norm(yaw + offset), yawAt)),
     calibrated: () => offset !== null,
+    resetIndoor() { offset = null; },
     // The student is facing the sign, whose direction on the floor plan is `face`.
     align(face) { if (yaw !== null && face != null) offset = face - yaw; },
   };

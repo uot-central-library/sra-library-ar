@@ -1,5 +1,5 @@
 // Guidance as a small state machine: state + event -> state. No DOM, so every case is testable.
-import { geoOffset, hasGeo, measure, norm, shortestPath } from './graph.mjs';
+import { edgeBetween, floorDirection, geoOffset, hasGeo, measure, norm, shortestPath } from './graph.mjs';
 
 const byId = (g, id) => g.nodes.find(n => n.id === id);
 
@@ -13,7 +13,8 @@ export function start(g, from, to, options = {}) {
 export function leg(s) {
   if (s.i >= s.path.length - 1) return null;
   const a = byId(s.g, s.path[s.i]), b = byId(s.g, s.path[s.i + 1]);
-  return { from: a, to: b, ...measure(a, b) };
+  const walking = measure(a,b);
+  return { from:a, to:b, ...walking, ...(walking.mode === 'vertical' ? {connector:edgeBetween(s.g,a.id,b.id).vertical, turn:floorDirection(a,b)} : {}) };
 }
 
 function advance(s, i) {
@@ -39,7 +40,7 @@ export function step(s, event) {
   if (event.type === 'at') { // a QR sign: the only certain position indoors
     const i = s.path.indexOf(event.node);
     if (i >= 0) return i !== s.i ? advance(s, i) : s.joining ? { ...s, joining: false } : s;
-    const rerouted = start(s.g, event.node, s.to, s.options);
+    const rerouted = start(s.g, event.node, s.to, { ...s.options, join: false });
     return rerouted || s;
   }
   if (event.type === 'gps') { // outdoors only; GPS is meaningless inside
@@ -71,6 +72,7 @@ export function view(s, { heading = null, pos = null } = {}) {
   if (!current && !s.joining) return { arrived: true, node: byId(s.g, s.to) };
   const target = s.joining ? byId(s.g, s.path[s.i]) : current.to;
   const mode = s.joining ? 'outdoor' : current.mode;
+  if (mode === 'vertical') return {arrived:false, mode, to:target, distance:null, remaining:null, delta:null, turn:current.turn, connector:current.connector, offRoute:false};
   let distance = current?.distance ?? 0, bearing = current?.bearing ?? 0, offRoute = false;
   if (mode === 'outdoor' && pos && pos.accuracy <= 30) {
     const [east, north] = geoOffset(pos, target);
@@ -78,17 +80,22 @@ export function view(s, { heading = null, pos = null } = {}) {
     bearing = norm(Math.atan2(east, north) * 180 / Math.PI);
     offRoute = !s.joining && hasGeo(current.from) && distanceToSegment(pos, current.from, current.to) > Math.max(25, pos.accuracy);
   }
-  let remaining = distance;
-  for (let i = s.i + (s.joining ? 0 : 1); i < s.path.length - 1; i++) remaining += measure(byId(s.g, s.path[i]), byId(s.g, s.path[i + 1])).distance;
+  let remaining = distance, hasVertical = false;
+  for (let i = s.i + (s.joining ? 0 : 1); i < s.path.length - 1; i++) {
+    const next = measure(byId(s.g,s.path[i]),byId(s.g,s.path[i+1]));
+    hasVertical ||= next.mode === 'vertical';
+    remaining += next.distance ?? 0;
+  }
   const delta = heading === null ? null : norm(bearing - heading);
   const before = s.joining ? bearing : s.legStartBearing ?? (current.mode === 'indoor' ? current.from.face : null) ?? bearing;
-  return { arrived: false, mode, to: target, distance, remaining, delta, turn: turnKind(delta ?? bearing - before), offRoute };
+  return { arrived: false, mode, to: target, distance, remaining, hasVertical, delta, turn: turnKind(delta ?? bearing - before), offRoute };
 }
 
 // The whole walk as a readable list: the text alternative to the arrow.
 export function steps(s) {
   const list = s.path.slice(1).map((id, i) => {
     const from = byId(s.g, s.path[i]), to = byId(s.g, id), walk = measure(from, to);
+    if (walk.mode === 'vertical') return {to, distance:null, mode:'vertical', turn:floorDirection(from,to), connector:edgeBetween(s.g,from.id,to.id).vertical, done:i<s.i, current:i===s.i&&!s.joining};
     const previous = i ? measure(byId(s.g, s.path[i - 1]), from) : null;
     // A turn only means something against a bearing from the same frame: the last leg, or the sign's facing.
     const before = previous?.mode === walk.mode ? previous.bearing : walk.mode === 'indoor' ? from.face ?? walk.bearing : walk.bearing;

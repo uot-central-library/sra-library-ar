@@ -1,4 +1,4 @@
-import { measure, sameFrame } from './graph.mjs';
+import { floorOf, hasLocal, measure, sameFrame, verticalBetween } from './graph.mjs';
 import { $, el } from './ui.mjs';
 import { moveToArea } from './places.mjs';
 
@@ -48,6 +48,12 @@ export function drawPointPanel({ g, selected, node, change, newId, setSelected, 
       b.onclick = () => set('face', Math.round(measure(n, other).bearing));
       return b;
     });
+    const verticalTargets=g.nodes.filter(other=>verticalBetween(n,other)&&!neighbours.some(x=>x.other.id===other.id));
+    const target=el('select',{id:'floorLinkTarget'},...verticalTargets.map(other=>el('option',{value:other.id,textContent:`${other.nameAr} — الطابق ${floorOf(other)}`})));
+    const kind=el('select',{id:'floorLinkKind'},el('option',{value:'stairs',textContent:'درج'}),el('option',{value:'elevator',textContent:'مصعد'}));
+    const link=el('button',{id:'floorLinkAdd',type:'button',textContent:'ربط بين الطوابق'});
+    link.onclick=()=>change(d=>d.edges.push({a:n.id,b:target.value,vertical:kind.value,verified:false}));
+    const floorLink=verticalTargets.length?el('fieldset',{},el('legend',{},'انتقال بين الطوابق'),el('label',{},'النقطة في الطابق الآخر',target),el('label',{},'نوع الانتقال',kind),link):'';
     const edges = neighbours.map(({ e, other }) => {
       const same = x => (x.a === e.a && x.b === e.b);
       const toggle = (label, key) => {
@@ -57,7 +63,9 @@ export function drawPointPanel({ g, selected, node, change, newId, setSelected, 
       };
       const cut = el('button', { type: 'button', textContent: 'فك الربط' });
       cut.onclick = () => change(d => { d.edges = d.edges.filter(x => !same(x)); });
-      return el('div', { className: 'item' }, el('strong', {}, `${other.nameAr} (${measure(n, other).distance.toFixed(1)} م)`), toggle('مؤكد بالمشي والقياس', 'verified'), toggle('مغلق', 'closed'), toggle('درج', 'stairs'), cut);
+      const walk=measure(n,other);
+      const description=walk.mode==='vertical'?`${floorOf(other)} — ${e.vertical==='stairs'?'درج':'مصعد'}`:`${walk.distance.toFixed(1)} م`;
+      return el('div',{className:'item'},el('strong',{},`${other.nameAr} (${description})`),toggle('مؤكد بالمشي والقياس','verified'),toggle('مغلق','closed'),...(walk.mode==='vertical'?[]:[toggle('درج','stairs')]),cut);
     });
     const remove = el('button', { type: 'button', textContent: 'حذف النقطة' });
     remove.onclick = () => {
@@ -65,8 +73,8 @@ export function drawPointPanel({ g, selected, node, change, newId, setSelected, 
       if (change(d => { d.nodes = d.nodes.filter(x => x.id !== n.id); d.edges = d.edges.filter(e => e.a !== n.id && e.b !== n.id); })) { setSelected(near); render(); }
     };
     $('selected').replaceChildren(el('h2', {}, 'النقطة المحددة'), text('الاسم بالعربية', 'nameAr'), text('الاسم بالإنكليزية', 'nameEn'),
-      areaPicker(n), flag('مكان يختاره الطالب (بداية أو وجهة)', 'place'), flag('لها ملصق QR', 'qr'),
-      el('label', {}, 'اتجاه وجه الطالب مقابل الملصق (درجة على المخطط)', face), el('div', { className: 'row' }, ...toward), ...edges, remove);
+      areaPicker(n), ...(hasLocal(n)?[el('p',{},`الطابق: ${floorOf(n)}`)]:[]), flag('مكان يختاره الطالب (بداية أو وجهة)', 'place'), flag('لها ملصق QR', 'qr'),
+      el('label', {}, 'اتجاه وجه الطالب مقابل الملصق (درجة على المخطط)', face), el('div', { className: 'row' }, ...toward), floorLink, ...edges, remove);
   }
   drawSelected();
 }

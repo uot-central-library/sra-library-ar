@@ -2,6 +2,9 @@
 export const STRINGS = {
   ar: {
     searchLabel: 'ابحث عن وجهتك بالاسم', searchPlaceholder: 'مثال: قاعة، قسم، Hall', searchNone: 'لا توجد وجهات مطابقة.', searchCount: (shown, total) => shown === total ? `عدد النتائج: ${total}.` : `أول ${shown} من ${total} نتيجة. حدّد البحث أكثر.`, searchSelected: name => `تم اختيار الوجهة: ${name}.`, searchGround: 'الطابق الأرضي', searchFloor: n => `الطابق ${n}`, searchOutdoor: 'خارج المبنى', searchUnknownFloor: 'الطابق غير محدد',
+    floorMove: (turn,floor,connector) => `${turn === 'up' ? 'اصعد إلى' : turn === 'down' ? 'انزل إلى' : 'انتقل إلى'} ${floor === 'G' ? 'الطابق الأرضي' : 'الطابق '+floor} ${connector === 'stairs' ? 'بالدرج' : 'بالمصعد'}`,
+    floorConfirm: name => `عند الوصول إلى ${name}، امسح الملصق أو اضغط وصلت للنقطة.`,
+    walkingDetail: (m,to,all) => `${m} م إلى: ${to}. مسافة المشي المتبقية ${all} م، دون انتقال الطوابق.`,
     inside: 'وصلت المدخل. إلى أين في الداخل؟', goneSign: 'هذا الملصق غير موجود في الخريطة الحالية. اختر نقطة البداية.', steps: 'خطوات الطريق', step: (turn, m, to) => `${turn}، ${m} م إلى ${to}`, goTo: to => `توجّه إلى ${to}`, scanSign: 'امسح أقرب ملصق', near: (name, m) => `حددنا موقعك (±${m} م). أقرب نقطة: ${name}.`, atSign: (name, floor) => `أنت عند: ${name}${floor ? `، الطابق ${floor}` : ''}.`, scanHint: 'إذا كنت داخل بناية، امسح أقرب ملصق ليعرف التطبيق مكانك وطابقك.', voice: 'الصوت', metresTo: 'متر إلى', stepFree: 'بدون درج', minutes: n => `حوالي ${n} دقيقة.`,
     saving: 'جارٍ حفظ الدليل على هاتفك...', saved: 'محفوظ على هاتفك: يعمل الإرشاد بدون إنترنت.', unsaved: 'لم يُحفظ للعمل بدون إنترنت على هذا المتصفح.',
     title: 'دليل المكتبة المركزية', org: 'الجامعة التكنولوجية', intro: 'اختر وجهتك، ثم اتبع السهم.', from: 'من أين تبدأ', to: 'إلى أين', start: 'ابدأ', reached: 'وصلت للنقطة',
@@ -16,6 +19,9 @@ export const STRINGS = {
   },
   en: {
     searchLabel: 'Search for a destination', searchPlaceholder: 'e.g. Hall, department, قاعة', searchNone: 'No destinations found.', searchCount: (shown, total) => shown === total ? `${total} destinations found.` : `Showing ${shown} of ${total} destinations. Refine your search.`, searchSelected: name => `Selected destination: ${name}.`, searchGround: 'Ground floor', searchFloor: n => `Floor ${n}`, searchOutdoor: 'Outdoors', searchUnknownFloor: 'Floor not specified',
+    floorMove: (turn,floor,connector) => `${turn === 'up' ? 'Go up to' : turn === 'down' ? 'Go down to' : 'Go to'} ${floor === 'G' ? 'the ground floor' : 'floor '+floor} by ${connector === 'stairs' ? 'stairs' : 'elevator'}`,
+    floorConfirm: name => `At ${name}, scan the sign or press I reached it.`,
+    walkingDetail: (m,to,all) => `${m} m to: ${to}. ${all} m of walking left, excluding floor changes.`,
     inside: 'You are at the entrance. Where to inside?', goneSign: 'This sign is not on the current map. Choose a start point.', steps: 'Route steps', step: (turn, m, to) => `${turn}, ${m} m to ${to}`, goTo: to => `Head to ${to}`, scanSign: 'Scan the nearest sign', near: (name, m) => `Found you (±${m} m). Nearest point: ${name}.`, atSign: (name, floor) => `You are at: ${name}${floor ? `, floor ${floor}` : ''}.`, scanHint: 'Inside a building, scan the nearest sign so the app knows where you are and which floor.', voice: 'Voice', metresTo: 'metres to', stepFree: 'Avoid stairs', minutes: n => `About ${n} min.`,
     saving: 'Saving the guide to your phone...', saved: 'Saved on your phone: guidance works without internet.', unsaved: 'Not saved for offline use in this browser.',
     title: 'Central Library Guide', org: 'University of Technology, Iraq', intro: 'Choose a destination, then follow the arrow.', from: 'Start from', to: 'Go to', start: 'Start', reached: 'I reached it',

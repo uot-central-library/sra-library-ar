@@ -1,4 +1,4 @@
-import { hasGeo, hasLocal, measure, norm, shortestPath, validate } from './graph.mjs';
+import { floorOf, hasGeo, hasLocal, measure, norm, shortestPath, validate, sameFrame } from './graph.mjs';
 import { leg, start, step, steps, view } from './guide.mjs';
 import { createCompass } from './compass.mjs';
 import { firstGoodFix } from './locate.mjs';
@@ -88,7 +88,7 @@ function paint() {
       .find(input => input.name === focused.name && input.value === focused.value);
     replacement?.focus({preventScroll:true});
   }
-  $('stepFreeRow').hidden = !g.edges.some(e => e.stairs);
+  $('stepFreeRow').hidden = !g.edges.some(e => e.stairs || e.vertical === 'stairs');
   setText('where', whereText());
   if (state) { $('inside').dataset.door = ''; render(); }
   showOffline();
@@ -107,10 +107,13 @@ function update() {
   if (v.arrived) {
     setText('instruction', t('arrived'));
     setText('detail', name(v.node));
+  } else if (v.mode === 'vertical') {
+    setText('instruction',T[lang].floorMove(v.turn,floorOf(v.to),v.connector));
+    setText('detail',T[lang].floorConfirm(name(v.to)));
   } else {
     setText('instruction', t(v.turn));
     // 72 m a minute: an easy indoor walking pace.
-    setText('detail', `${T[lang].detail(Math.round(v.distance), name(v.to), Math.round(v.remaining))} ${T[lang].minutes(Math.max(1, Math.round(v.remaining / 72)))}`);
+    setText('detail', v.hasVertical ? T[lang].walkingDetail(Math.round(v.distance),name(v.to),Math.round(v.remaining)) : `${T[lang].detail(Math.round(v.distance), name(v.to), Math.round(v.remaining))} ${T[lang].minutes(Math.max(1, Math.round(v.remaining / 72)))}`);
   }
   setText('target', name(v.arrived ? v.node : v.to));
   $('arrow').style.display = !stream || v.arrived || v.delta === null ? 'none' : '';
@@ -120,7 +123,7 @@ function update() {
   if (justArrived) $('instruction').focus();
 
   let warning = '';
-  if (!v.arrived) {
+  if (!v.arrived && v.mode !== 'vertical') {
     if (v.delta !== null && Math.abs(v.delta) > 100) wrongSince ||= Date.now(); else wrongSince = 0;
     if (wrongSince && Date.now() - wrongSince > 1500) warning = t('wrong');
     else if (v.mode === 'outdoor' && !(pos?.accuracy <= 30)) warning = t('weak');
@@ -155,7 +158,7 @@ function goInside(door, to) {
 }
 
 function announce(v) {
-  const text = v.arrived ? `${t('arrived')}. ${name(v.node)}` : `${t(v.turn)}. ${Math.round(v.distance)} ${t('metresTo')} ${name(v.to)}`;
+  const text = v.arrived ? `${t('arrived')}. ${name(v.node)}` : v.mode === 'vertical' ? T[lang].floorMove(v.turn,floorOf(v.to),v.connector) : `${t(v.turn)}. ${Math.round(v.distance)} ${t('metresTo')} ${name(v.to)}`;
   voice.announce({ key: v.arrived ? 'arrived' : `${v.to.id} ${state.i}`, turn: v.turn, blind: v.delta == null, text, lang });
 }
 
@@ -163,10 +166,13 @@ const showOffline = () => setText('offline', t(offline));
 
 function render() {
   const at = g.nodes.find(n => n.id === state.path[state.i]);
-  const indoor = !state.joining && (leg(state) ? leg(state).mode === 'indoor' : hasLocal(at));
-  drawMap($('map'), g, { indoor, area: at.area, path: state.path, here: at.id, goal: state.to, pos });
+  const indoor = !state.joining && (leg(state) ? leg(state).mode !== 'outdoor' : hasLocal(at));
+  const floorLabel=indoor?(floorOf(at)==='G'?t('searchGround'):T[lang].searchFloor(floorOf(at))):t('searchOutdoor');
+  setText('mapFloor',floorLabel);
+  $('map').setAttribute('aria-label',floorLabel);
+  drawMap($('map'), g, { indoor, area: at.area, floor:floorOf(at), path: state.path, here: at.id, goal: state.to, pos });
   $('steps').replaceChildren(...steps(state).map(s => {
-    const item = el('li', { className: s.done ? 'done' : '' }, s.distance === null ? T[lang].goTo(name(s.to)) : T[lang].step(t(s.turn), Math.round(s.distance), name(s.to)));
+    const item = el('li', { className: s.done ? 'done' : '' }, s.mode === 'vertical' ? T[lang].floorMove(s.turn,floorOf(s.to),s.connector) : s.distance === null ? T[lang].goTo(name(s.to)) : T[lang].step(t(s.turn), Math.round(s.distance), name(s.to)));
     if (s.current) item.setAttribute('aria-current', 'step');
     return item;
   }));
@@ -176,6 +182,8 @@ function render() {
 function send(event) {
   const next = step(state, event);
   if (next === state) return false;
+  const oldPoint = g.nodes.find(n => n.id === state.path[state.i]), nextPoint = g.nodes.find(n => n.id === next.path[next.i]);
+  if (hasLocal(oldPoint) && hasLocal(nextPoint) && !sameFrame(oldPoint,nextPoint)) compass.resetIndoor();
   state = next;
   wrongSince = 0;
   navigator.vibrate?.(80);

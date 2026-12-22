@@ -12,7 +12,17 @@ const rad = d => d * Math.PI / 180, deg = r => r * 180 / Math.PI;
 export const hasGeo = n => Number.isFinite(n.lat) && Number.isFinite(n.lon);
 export const hasLocal = n => Number.isFinite(n.x) && Number.isFinite(n.y);
 
-export const sameFrame = (a, b) => hasLocal(a) && hasLocal(b) && a.area === b.area;
+// No explicit floor in a legacy map means ground, including the numeric zero alias.
+export const floorOf = n => n.floor == null || n.floor === '0' || n.floor.toUpperCase() === 'G' ? 'G' : n.floor;
+export const sameBuilding = (a, b) => hasLocal(a) && hasLocal(b) && a.area === b.area;
+export const sameFrame = (a, b) => sameBuilding(a,b) && floorOf(a) === floorOf(b);
+export const verticalBetween = (a,b) => sameBuilding(a,b) && !sameFrame(a,b);
+export const floorDirection = (a,b) => {
+  const number = n => floorOf(n) === 'G' ? 0 : /^-?\d+$/.test(floorOf(n)) ? Number(floorOf(n)) : NaN;
+  const difference = number(b) - number(a);
+  return difference > 0 ? 'up' : difference < 0 ? 'down' : 'changeFloor';
+};
+export const edgeBetween = (g,a,b) => g.edges.find(e => (e.a === a && e.b === b) || (e.a === b && e.b === a));
 
 export function geoOffset(a, b) { // metres east, north
   return [rad(b.lon - a.lon) * Math.cos(rad((a.lat + b.lat) / 2)) * 6371000, rad(b.lat - a.lat) * 6371000];
@@ -20,6 +30,7 @@ export function geoOffset(a, b) { // metres east, north
 
 // { mode, distance, bearing } walking from a to b.
 export function measure(a, b) {
+  if (verticalBetween(a,b)) return { mode: 'vertical', distance: null, bearing: null };
   const indoor = sameFrame(a, b);
   const [dx, dy] = indoor ? [b.x - a.x, b.y - a.y] : geoOffset(a, b);
   return { mode: indoor ? 'indoor' : 'outdoor', distance: Math.hypot(dx, dy), bearing: norm(deg(Math.atan2(dx, dy))) };
@@ -57,7 +68,12 @@ export function validate(g) {
     const key = [e.a, e.b].sort().join(' ');
     if (seen.has(key)) bad('duplicate edge ' + key);
     seen.add(key);
-    if (!sameFrame(a, b) && !(hasGeo(a) && hasGeo(b))) bad('edge joins indoor to outdoor without a door ' + key);
+    if (verticalBetween(a,b)) {
+      if (!['stairs','elevator'].includes(e.vertical) || (e.vertical === 'elevator' && e.stairs)) bad('floor connection requires stairs or elevator ' + key);
+    } else {
+      if (e.vertical != null) bad('floor connector must connect two floors in the same building ' + key);
+      if (!sameFrame(a, b) && !(hasGeo(a) && hasGeo(b))) bad('edge joins indoor to outdoor without a door ' + key);
+    }
   }
   return g;
 }
@@ -68,8 +84,9 @@ export function shortestPath(g, from, to, { allowUnverified = false, stepFree = 
   if (!nodes.has(from) || !nodes.has(to)) return null;
   const next = new Map(g.nodes.map(n => [n.id, []]));
   for (const e of g.edges) {
-    if (e.closed || (!allowUnverified && !e.verified) || (stepFree && e.stairs)) continue;
-    const cost = measure(nodes.get(e.a), nodes.get(e.b)).distance;
+    if (e.closed || (!allowUnverified && !e.verified) || (stepFree && (e.stairs || e.vertical === 'stairs'))) continue;
+    // A vertical transition has no measured walking distance; give it a routing penalty only.
+    const cost = measure(nodes.get(e.a), nodes.get(e.b)).distance ?? 1;
     next.get(e.a).push([e.b, cost]);
     next.get(e.b).push([e.a, cost]);
   }

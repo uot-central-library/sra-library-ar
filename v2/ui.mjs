@@ -1,5 +1,5 @@
 // Small DOM helpers and the route drawing used by both pages.
-import { geoOffset, hasGeo, hasLocal } from './graph.mjs';
+import { floorOf, geoOffset, hasGeo, hasLocal } from './graph.mjs';
 
 export const $ = id => document.getElementById(id);
 export const el = (tag, props = {}, ...children) => {
@@ -10,9 +10,9 @@ export const el = (tag, props = {}, ...children) => {
 export const setText = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
 
 // Plan view of one frame: indoor x/y, or outdoor metres from the first geo node.
-export function drawMap(svg, g, { indoor, area, path = [], here, goal, pos } = {}) {
+export function drawMap(svg, g, { indoor, area, floor = 'G', path = [], here, goal, pos } = {}) {
   // Each building has its own floor frame, so an indoor drawing shows one area only.
-  const nodes = g.nodes.filter(indoor ? n => hasLocal(n) && n.area === area : hasGeo);
+  const nodes = g.nodes.filter(indoor ? n => hasLocal(n) && n.area === area && floorOf(n) === floor : hasGeo);
   if (!nodes.length) return svg.replaceChildren();
   const origin = indoor ? null : nodes[0];
   const xy = n => { const [x, y] = indoor ? [n.x, n.y] : geoOffset(origin, n); return { x, y: -y }; };

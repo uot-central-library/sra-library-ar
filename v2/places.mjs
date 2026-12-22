@@ -1,5 +1,5 @@
 // The destination hierarchy: area (building or group) then place. Pure functions over the graph.
-import { hasGeo, hasLocal, sameFrame } from './graph.mjs';
+import { hasGeo, hasLocal, sameBuilding } from './graph.mjs';
 
 const CAMPUS = { id: '', nameAr: 'الحرم الجامعي', nameEn: 'Campus' };
 
@@ -22,7 +22,7 @@ export function insidePlaces(g, nodeId) {
 // so a corridor is never left half in one building. Mutates g.
 export function moveToArea(g, nodeId, area) {
   const byId = new Map(g.nodes.map(n => [n.id, n]));
-  const links = g.edges.map(e => [byId.get(e.a), byId.get(e.b)]).filter(([a, b]) => sameFrame(a, b));
+  const links = g.edges.map(e => [byId.get(e.a), byId.get(e.b)]).filter(([a, b]) => sameBuilding(a, b));
   const cluster = new Set([byId.get(nodeId)]);
   for (const n of cluster) for (const [a, b] of links) { if (a === n) cluster.add(b); if (b === n) cluster.add(a); }
   for (const n of cluster) n.area = area;

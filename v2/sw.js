@@ -1,6 +1,6 @@
 // The whole visitor app is downloaded on the first visit, so guidance keeps working when the internet drops.
 // The name carries a hash of FILES (a unit test enforces it): a new release downloads as one complete set.
-const CACHE = 'uotnav-ffd0f0d0';
+const CACHE = 'uotnav-74b3e028';
 const FILES = ['./', 'index.html', 'app.css', 'app.mjs', 'compass.mjs', 'graph.mjs', 'guide.mjs', 'locate.mjs', 'offline.mjs', 'places.mjs', 'place-search.mjs', 'signs.mjs', 'strings.mjs', 'ui.mjs', 'voice.mjs', 'graph.json', 'manifest.webmanifest', 'vendor/jsQR.js', 'fonts/plex-arabic-300.woff2', 'fonts/plex-arabic-600.woff2', 'fonts/plex-latin-300.woff2', 'fonts/plex-latin-600.woff2', 'uot-logo.png', 'library-logo.png', 'mascot.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const WAIT_MS = 3000;
 
