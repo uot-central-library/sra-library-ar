@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:">
+<title>مسجّل المسارات</title>
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin">
+<header>
+  <img src="../assets/library-logo.png" alt="المكتبة المركزية" width="40" height="40">
+  <h1>مسجّل المسارات</h1>
+</header>
+<main>
+  <p><a href="walk-admin.html">مسارات خارج المبنى (من باب الجامعة)</a></p>
+  <p class="small">كل تعديل يُحفظ على هذا الجهاز فقط. النشر: نزّل <code>route.json</code> ثم أرسله للمراجعة. لا تعلّم "مؤكد" إلا بعد قياس المسافة والاتجاه في المكان.</p>
+  <p id="status" role="status"></p>
+  <div class="row">
+    <button id="undo" type="button">تراجع</button>
+    <button id="redo" type="button">إعادة</button>
+    <button id="saveVersion" type="button">حفظ نسخة</button>
+    <button id="export" type="button" class="primary">تنزيل route.json</button>
+    <button id="test" type="button">فحص المسودة على الهاتف</button>
+  </div>
+  <label>استيراد ملف <input id="import" type="file" accept=".json,application/json"></label>
+  <fieldset id="versions"><legend>النسخ المحفوظة</legend></fieldset>
+
+  <details id="planBox">
+    <summary>ارسم المسار على خريطة المكتبة (صورة)</summary>
+    <p class="small">ارفع صورة المخطط (لا تُرفع لأي مكان). اضغط نقطتين تعرف المسافة بينهما واكتبها، ثم اضغط على المخطط نقاط المسار بالترتيب من المدخل إلى الوجهة.</p>
+    <label>صورة المخطط <input id="planFile" type="file" accept="image/*"></label>
+    <label>المسافة الحقيقية بين أول نقطتين (م) <input id="planMetres" type="number" min="0.5" step="0.1"></label>
+    <p id="planStatus" role="status"></p>
+    <canvas id="plan"></canvas>
+    <div class="row">
+      <button id="planUndo" type="button">مسح آخر نقطة</button>
+      <button id="planBuild" type="button" class="primary">اعتمد المسار</button>
+    </div>
+  </details>
+
+  <h2>إضافة نقطة</h2>
+  <form id="add">
+    <fieldset><legend>من النقطة</legend><div id="from" class="choices"></div></fieldset>
+    <label>الاسم بالعربية <input name="nameAr" required maxlength="80"></label>
+    <label>الاسم بالإنكليزية <input name="nameEn" required maxlength="80"></label>
+    <fieldset><legend>الاتجاه نسبة للمشي السابق</legend><div class="choices">
+      <label><input type="radio" name="turn" value="0" checked> أمام</label>
+      <label><input type="radio" name="turn" value="90"> يمين</label>
+      <label><input type="radio" name="turn" value="-90"> يسار</label>
+      <label><input type="radio" name="turn" value="180"> خلف</label>
+    </div></fieldset>
+    <label>المسافة المقاسة بالمتر <input name="distance" type="number" min="0.5" max="2000" step="0.1" required></label>
+    <label>الطابق <input name="floor" value="G" required maxlength="80"></label>
+    <label>المبنى <input name="building" value="central-library" required maxlength="80"></label>
+    <label><input type="checkbox" name="destination"> وجهة يختارها الطالب</label>
+    <label><input type="checkbox" name="verified"> قستُ المسافة والاتجاه في المكان</label>
+    <button class="primary">إضافة</button>
+  </form>
+
+  <details>
+    <summary>اقتراح المسافة من فيديو الممر (تقدير فقط)</summary>
+    <label>الفيديو (لا يُرفع) <input id="videoFile" type="file" accept="video/*"></label>
+    <video id="clip" controls playsinline></video>
+    <label>سرعة المشي متر/ثانية <input id="speed" type="number" value="1" min="0.3" max="2" step="0.1"></label>
+    <div class="row">
+      <button id="markStart" type="button">بداية المقطع هنا</button>
+      <button id="markEnd" type="button">نهاية المقطع هنا</button>
+    </div>
+    <p id="proposal" role="status"></p>
+  </details>
+
+  <h2>المقاطع</h2>
+  <p class="small">"مقابل الملصق": اتجاه وجه الطالب وهو ينظر إلى ملصق النقطة، نسبة لاتجاه المشي الخارج منها.</p>
+  <div id="edges"></div>
+  <h2>النقاط</h2>
+  <div id="nodes"></div>
+  <svg id="map" role="img" aria-label="معاينة المسار"></svg>
+
+  <h2>ملصقات QR</h2>
+  <label>عنوان التطبيق المنشور (HTTPS) <input id="base" type="url" placeholder="https://example.org/ar/"></label>
+  <div class="row">
+    <button id="makeQr" type="button">إنشاء الملصقات</button>
+    <button id="print" type="button">طباعة</button>
+  </div>
+  <div id="sheets"></div>
+</main>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="admin.mjs"></script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:">
+<title>الإرشاد خارج المبنى</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <img src="../assets/uot-logo.png" alt="الجامعة التكنولوجية" width="40" height="40">
+  <h1>الإرشاد خارج المبنى · Outdoor guide</h1>
+  <img src="../assets/library-logo.png" alt="المكتبة المركزية" width="40" height="40">
+</header>
+<p id="banner" class="banner" role="status" hidden></p>
+<main id="home">
+  <p>اختر وجهتك. يلزم الموقع (GPS) والبوصلة.<br><span dir="ltr">Choose a destination. Needs location and compass.</span></p>
+  <fieldset><legend>الوجهة · Destination</legend><div id="dest" class="pick"></div></fieldset>
+  <button id="start" class="primary" type="button">ابدأ · Start</button>
+  <a href="index.html">داخل المكتبة · Inside the library</a>
+</main>
+<main id="guide" hidden>
+  <div id="view">
+    <video id="video" playsinline muted></video>
+    <svg id="arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 48H66v46H34V48H12Z"/></svg>
+    <p id="warn" role="alert" hidden></p>
+  </div>
+  <section class="card" aria-live="polite">
+    <h2 id="instruction"></h2>
+    <p id="detail"></p>
+    <div class="row"><button id="stop" type="button">إنهاء · End</button></div>
+  </section>
+  <svg id="map" role="img" aria-label="خريطة المسار"></svg>
+</main>
+<script type="module" src="walk.mjs"></script>
+</body>
+</html>

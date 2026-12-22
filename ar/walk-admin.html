@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://tile.openstreetmap.org">
+<title>رسم المسار الخارجي</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="admin.css">
+</head>
+<body class="admin">
+<header><h1>رسم المسار الخارجي</h1></header>
+<main>
+  <p class="small">ارسم بالضغط على الخريطة، أو امشِ المسار واضغط "أضف موقعي" عند البداية وكل انعطافة والنهاية. يُحفظ على هذا الجهاز فقط.</p>
+  <fieldset><legend>المسارات</legend><div id="routes" class="pick"></div>
+    <button id="newRoute" type="button">مسار جديد</button></fieldset>
+  <label>اسم الوجهة بالعربية <input id="nameAr" maxlength="80"></label>
+  <label>اسم الوجهة بالإنكليزية <input id="nameEn" maxlength="80"></label>
+  <div id="osm" dir="ltr"></div>
+  <p id="status" role="status"></p>
+  <div class="row">
+    <button id="here" type="button" class="primary">أضف موقعي</button>
+    <button id="undoPoint" type="button">مسح آخر نقطة</button>
+    <button id="locate" type="button">اذهب لموقعي</button>
+  </div>
+  <label><input id="verified" type="checkbox"> مشيت المسار وتأكدت منه</label>
+  <div class="row">
+    <button id="test" type="button">فحص المسودة</button>
+    <button id="export" type="button">تنزيل outdoor.json</button>
+  </div>
+  <label>استيراد ملف <input id="import" type="file" accept=".json,application/json"></label>
+  <p><a href="admin.html">محرر داخل المكتبة</a></p>
+</main>
+<script src="vendor/leaflet.js"></script>
+<script type="module" src="walk-admin.mjs"></script>
+</body>
+</html>

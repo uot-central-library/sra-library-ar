@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {shortestPath,validateGraph,resolveDestination} from './routing.mjs';
+const graph={nodes:[{id:'a',x:0,y:0,nameAr:'البوابة'},{id:'b',x:10,y:0},{id:'c',x:20,y:0,nameEn:'Library'},{id:'d',x:0,y:20}],edges:[{from:'a',to:'b',distance:10,accessible:true},{from:'b',to:'c',distance:10,accessible:false},{from:'a',to:'d',distance:20},{from:'d',to:'c',distance:30}]};
+test('shortest pedestrian route',()=>assert.deepEqual(shortestPath(graph,'a','c').path,['a','b','c']));
+test('accessible route excludes stairs',()=>assert.deepEqual(shortestPath(graph,'a','c',{accessible:true}).path,['a','d','c']));
+test('unknown endpoint',()=>assert.equal(shortestPath(graph,'x','c').status,'unknown-endpoint'));
+test('closed path',()=>{const g=structuredClone(graph);g.edges.forEach(e=>e.closed=true);assert.equal(shortestPath(g,'a','c').status,'unreachable');});
+test('destination search',()=>assert.equal(resolveDestination(graph,'library')[0].id,'c'));
+test('reject duplicate node',()=>assert.throws(()=>validateGraph({nodes:[graph.nodes[0],graph.nodes[0]],edges:[]})));
+test('one way edge',()=>{const g={nodes:graph.nodes.slice(0,2),edges:[{from:'a',to:'b',oneWay:true}]};assert.equal(shortestPath(g,'b','a').status,'unreachable');});

@@ -1,0 +1,19 @@
+.admin main { max-width: 48rem; }
+.admin label { display: block; margin: 0.5rem 0; }
+.admin input:not([type=radio], [type=checkbox]) { width: 100%; }
+.admin fieldset { border: thin solid var(--navy-2); padding: 0.5rem; margin: 0.5rem 0; }
+.choices { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.choices label, .admin input[type=radio], .admin input[type=checkbox] { min-height: auto; }
+.item { border: thin solid var(--gold); border-radius: 0.5rem; padding: 0.5rem; margin: 0.5rem 0; }
+#plan { width: 100%; touch-action: manipulation; }
+#clip { width: 100%; max-height: 40vh; }
+.sheet { background: var(--ink); color: var(--navy); text-align: center; padding: 1rem; margin: 0.75rem 0; border-radius: 0.5rem; }
+.sheet h2 { color: var(--navy); }
+.sheet svg { width: 16rem; max-width: 100%; height: auto; }
+@media print {
+  .admin > header, .admin main > :not(#sheets) { display: none !important; }
+  .admin { background: var(--ink); }
+  .sheet { break-after: page; }
+  .sheet svg { width: 12rem; }
+}
+#osm { height: 60vh; border-radius: 0.5rem; }

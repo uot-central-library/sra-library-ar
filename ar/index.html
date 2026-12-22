@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:">
+<meta name="theme-color" content="#0b1f3a"> <!-- ds-allow-hardcode: meta tags cannot read CSS variables -->
+<title>خارطة المكتبة المركزية بالواقع المعزز</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <img src="../assets/uot-logo.png" alt="الجامعة التكنولوجية" width="40" height="40">
+  <h1 data-t="title"></h1>
+  <img src="../assets/library-logo.png" alt="المكتبة المركزية" width="40" height="40">
+  <button id="lang" type="button"></button>
+</header>
+<p id="banner" class="banner" role="status" hidden></p>
+
+<main id="home">
+  <img class="mascot" src="../assets/mascot.png" alt="">
+  <p data-t="intro"></p>
+  <fieldset><legend data-t="destination"></legend><div id="dest"></div></fieldset>
+  <button id="start" class="primary" type="button" data-t="start"></button>
+  <button id="noCamera" type="button" data-t="noCamera"></button>
+  <a href="walk.html" data-t="outdoor"></a>
+  <p class="small" data-t="privacy"></p>
+</main>
+
+<main id="guide" hidden>
+  <div id="view">
+    <video id="video" playsinline muted></video>
+    <svg id="arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 48H66v46H34V48H12Z"/></svg>
+    <p id="warn" role="alert" hidden></p>
+  </div>
+  <section class="card" aria-live="polite">
+    <h2 id="instruction"></h2>
+    <p id="detail"></p>
+    <div class="row">
+      <button id="reached" class="primary" type="button" data-t="reached"></button>
+      <button id="calibrate" type="button" data-t="calibrate"></button>
+      <button id="stop" type="button" data-t="stop"></button>
+    </div>
+  </section>
+  <svg id="map" role="img"></svg>
+  <ol id="steps"></ol>
+</main>
+
+<script src="vendor/jsQR.js"></script>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

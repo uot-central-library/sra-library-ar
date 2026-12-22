@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "demo": true,
+  "version": 1,
+  "note": "SYNTHETIC DEMO. Not surveyed. Replace with a measured route exported from admin.html.",
+  "start": "entrance",
+  "nodes": [
+    { "id": "entrance", "nameAr": "مدخل المكتبة المركزية", "nameEn": "Central Library entrance", "building": "central-library", "floor": "G", "qr": true, "face": 0 },
+    { "id": "hall", "nameAr": "البهو (تجريبي)", "nameEn": "Hall (demo)", "building": "central-library", "floor": "G", "qr": true, "face": 0 },
+    { "id": "corridor", "nameAr": "الممر (تجريبي)", "nameEn": "Corridor (demo)", "building": "central-library", "floor": "G", "qr": true, "face": 90 },
+    { "id": "services", "nameAr": "غرفة الخدمات", "nameEn": "Services Room", "building": "central-library", "floor": "G", "qr": true, "face": 0, "destination": true }
+  ],
+  "edges": [
+    { "from": "entrance", "to": "hall", "distance": 8, "bearing": 0, "verified": false },
+    { "from": "hall", "to": "corridor", "distance": 12, "bearing": 90, "verified": false },
+    { "from": "corridor", "to": "services", "distance": 5, "bearing": 0, "verified": false }
+  ]
+}
