@@ -1,0 +1,19 @@
+{
+  "schema": 2,
+  "demo": true,
+  "nodes": [
+    { "id": "gate", "nameAr": "باب الجامعة (تجريبي)", "nameEn": "University gate (demo)", "lat": 33.3, "lon": 44.4, "place": true },
+    { "id": "walk", "nameAr": "المنعطف (تجريبي)", "nameEn": "Corner (demo)", "lat": 33.3009, "lon": 44.4 },
+    { "id": "door", "nameAr": "باب المكتبة المركزية", "nameEn": "Central Library door", "lat": 33.3009, "lon": 44.401, "x": 0, "y": 0, "floor": "G", "face": 0, "qr": true, "place": true },
+    { "id": "hall", "nameAr": "البهو (تجريبي)", "nameEn": "Hall (demo)", "x": 0, "y": 8, "floor": "G", "face": 0, "qr": true },
+    { "id": "corridor", "nameAr": "الممر (تجريبي)", "nameEn": "Corridor (demo)", "x": 12, "y": 8, "floor": "G", "face": 90, "qr": true },
+    { "id": "services", "nameAr": "غرفة الخدمات", "nameEn": "Services Room", "x": 12, "y": 13, "floor": "G", "face": 0, "qr": true, "place": true }
+  ],
+  "edges": [
+    { "a": "gate", "b": "walk", "verified": false },
+    { "a": "walk", "b": "door", "verified": false },
+    { "a": "door", "b": "hall", "verified": false },
+    { "a": "hall", "b": "corridor", "verified": false },
+    { "a": "corridor", "b": "services", "verified": false }
+  ]
+}

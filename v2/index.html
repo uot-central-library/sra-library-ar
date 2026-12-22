@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:">
+<title>دليل المكتبة المركزية</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <img src="uot-logo.png" alt="الجامعة التكنولوجية" width="40" height="40">
+  <h1 data-t="title"></h1>
+  <img src="library-logo.png" alt="المكتبة المركزية" width="40" height="40">
+  <button id="lang" type="button"></button>
+</header>
+<p id="banner" class="banner" role="status" hidden></p>
+
+<main id="home">
+  <img class="mascot" src="mascot.png" alt="">
+  <fieldset><legend data-t="from"></legend><div id="from" class="pick"></div></fieldset>
+  <fieldset><legend data-t="to"></legend><div id="to" class="pick"></div></fieldset>
+  <div class="row"><button id="start" class="primary" type="button" data-t="start"></button></div>
+  <p id="homeStatus" role="status"></p>
+  <p class="small" data-t="privacy"></p>
+  <p class="small"><a href="edit.html" data-t="editor"></a></p>
+</main>
+
+<main id="guide" hidden>
+  <div id="view">
+    <video id="video" playsinline muted></video>
+    <svg id="arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 48H66v46H34V48H12Z"/></svg>
+    <p id="warn" role="alert" hidden></p>
+  </div>
+  <section aria-live="polite">
+    <h2 id="instruction"></h2>
+    <p id="detail"></p>
+  </section>
+  <div class="row">
+    <button id="reached" class="primary" type="button" data-t="reached"></button>
+    <button id="facing" type="button" data-t="facing"></button>
+    <button id="stop" type="button" data-t="stop"></button>
+  </div>
+  <svg id="map" class="map" role="img" aria-label="Map"></svg>
+</main>
+
+<script src="vendor/jsQR.js"></script>
+<script type="module" src="app.mjs"></script>
+</body>
+</html>

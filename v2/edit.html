@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://tile.openstreetmap.org">
+<title>محرر خريطة الحرم</title>
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <img src="library-logo.png" alt="المكتبة المركزية" width="40" height="40">
+  <h1>محرر خريطة الحرم</h1>
+  <a href="index.html">التطبيق</a>
+</header>
+<main>
+  <p id="status" role="status"></p>
+  <div class="row">
+    <button id="tabOut" type="button" aria-pressed="true">خارج المبنى</button>
+    <button id="tabIn" type="button" aria-pressed="false">داخل المكتبة</button>
+  </div>
+  <div class="row">
+    <button id="undo" type="button">تراجع</button>
+    <button id="redo" type="button">إعادة</button>
+    <button id="link" type="button" aria-pressed="false">اربط بنقطة موجودة</button>
+    <button id="unselect" type="button">مسار منفصل</button>
+  </div>
+
+  <section id="outdoor">
+    <p class="small">اضغط على الخريطة لإضافة نقطة مربوطة بالنقطة المحددة، أو امشِ واضغط "أضف موقعي". اضغط نقطة موجودة لتحديدها.</p>
+    <div id="osm" dir="ltr"></div>
+    <div class="row">
+      <button id="here" type="button" class="primary">أضف موقعي</button>
+      <button id="locate" type="button">اذهب لموقعي</button>
+    </div>
+  </section>
+
+  <section id="indoor" hidden>
+    <p class="small">1) ارفع صورة المخطط (لا تُرسل). 2) اضغط نقطتين بينهما مسافة تعرفها. 3) حدد باب المكتبة من القائمة واضغط موقعه. 4) اضغط نقاط الممر بالترتيب.</p>
+    <label>صورة المخطط <input id="planFile" type="file" accept="image/*"></label>
+    <label>المسافة الحقيقية بين نقطتي المقياس (م) <input id="metres" type="number" min="0.5" step="0.1"></label>
+    <p id="planStatus" role="status"></p>
+    <canvas id="plan"></canvas>
+    <svg id="localMap" class="map" role="img" aria-label="النقاط الداخلية"></svg>
+  </section>
+
+  <section id="selected"></section>
+  <fieldset><legend>النقاط</legend><div id="nodes" class="pick"></div></fieldset>
+
+  <h2>النشر</h2>
+  <label><input id="demo" type="checkbox">بيانات تجريبية (تظهر للطلاب كتحذير وتسمح بمقاطع غير مؤكدة)</label>
+  <div class="row">
+    <button id="test" type="button">فحص المسودة</button>
+    <button id="export" type="button">تنزيل graph.json</button>
+  </div>
+  <label>استيراد ملف <input id="import" type="file" accept=".json,application/json"></label>
+  <fieldset id="server">
+    <legend>النشر على الخادم</legend>
+    <label>كلمة مرور الإدارة <input id="password" type="password" autocomplete="current-password"></label>
+    <div class="row">
+      <button id="login" type="button">دخول</button>
+      <button id="publish" type="button" class="primary" disabled>نشر للطلاب</button>
+      <button id="pull" type="button">تحميل المنشور</button>
+    </div>
+    <div id="versions"></div>
+  </fieldset>
+
+  <h2>ملصقات QR</h2>
+  <label>عنوان التطبيق (HTTPS) <input id="base" type="url"></label>
+  <div class="row"><button id="makeQr" type="button">إنشاء الملصقات</button><button id="print" type="button">طباعة</button></div>
+  <div id="sheets"></div>
+</main>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/qrcode.js"></script>
+<script type="module" src="edit.mjs"></script>
+</body>
+</html>
