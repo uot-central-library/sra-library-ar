@@ -1,6 +1,6 @@
 // The whole visitor app is downloaded on the first visit, so guidance keeps working when the internet drops.
 // The name carries a hash of FILES (a unit test enforces it): a new release downloads as one complete set.
-const CACHE = 'uotnav-25eb7a4d';
+const CACHE = 'uotnav-ccefcb99';
 const FILES = ['./', 'index.html', 'app.css', 'app.mjs', 'compass.mjs', 'graph.mjs', 'guide.mjs', 'offline.mjs', 'signs.mjs', 'strings.mjs', 'ui.mjs', 'voice.mjs', 'graph.json', 'manifest.webmanifest', 'vendor/jsQR.js', 'fonts/plex-arabic-300.woff2', 'fonts/plex-arabic-600.woff2', 'fonts/plex-latin-300.woff2', 'fonts/plex-latin-600.woff2', 'uot-logo.png', 'library-logo.png', 'mascot.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const WAIT_MS = 3000;
 
@@ -18,15 +18,18 @@ self.addEventListener('fetch', e => {
 });
 
 // The map should be current, but a weak signal must not leave the visitor waiting.
+// api/graph (server) and graph.json (static host) are the same map, so they share one stored copy.
 async function freshMap(e) {
-  // Before the server's map was ever cached, the copy stored at install stands in for it.
-  const saved = await caches.match(e.request, { ignoreSearch: true }) || await caches.match('graph.json');
-  const network = fetch(e.request).then(async res => {
+  const saved = await caches.match('graph.json');
+  const isApi = new URL(e.request.url).pathname.endsWith('/api/graph');
+  const network = fetch(e.request).then(res => {
     if (res.ok) { // a full disk must not throw away a map that did arrive
       const copy = res.clone();
-      e.waitUntil(caches.open(CACHE).then(c => c.put(e.request, copy)).catch(() => {}));
+      e.waitUntil(caches.open(CACHE).then(c => c.put('graph.json', copy)).catch(() => {}));
+      return res;
     }
-    return res.ok || !saved ? res : saved;
+    // A static host has no API: let the app see that and ask for graph.json.
+    return isApi || !saved ? res : saved;
   });
   if (!saved) return network;
   e.waitUntil(network.catch(() => {}));

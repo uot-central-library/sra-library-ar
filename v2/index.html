@@ -32,15 +32,15 @@
 </main>
 
 <main id="guide" hidden>
-  <div id="view">
-    <video id="video" playsinline muted></video>
-    <svg id="arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 48H66v46H34V48H12Z"/></svg>
-    <p id="warn" role="alert" hidden></p>
-  </div>
   <section aria-live="polite">
     <h2 id="instruction"></h2>
     <p id="detail"></p>
   </section>
+  <p id="warn" role="alert" hidden></p>
+  <div id="view">
+    <video id="video" playsinline muted></video>
+    <svg id="arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 48H66v46H34V48H12Z"/></svg>
+  </div>
   <div class="row">
     <button id="reached" class="primary" type="button" data-t="reached"></button>
     <button id="facing" type="button" data-t="facing"></button>

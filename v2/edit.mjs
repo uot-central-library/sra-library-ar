@@ -259,7 +259,13 @@ if (target) {
   $('tokenHelp').hidden = false;
   $('password').autocomplete = 'off';
 }
-const guard = action => async () => { try { await action(); } catch (e) { status(e.message); } };
+// One publishing action at a time: a double tap must not publish and roll back at once.
+let busy = false;
+const guard = action => async () => {
+  if (busy) return;
+  busy = true;
+  try { await action(); } catch (e) { status(e.message); } finally { busy = false; }
+};
 const later = () => (target ? ' يظهر للطلاب خلال دقائق.' : '');
 async function versions() {
   $('versions').replaceChildren(...(await publisher.history()).map(v => {
@@ -294,8 +300,9 @@ $('publish').onclick = guard(async () => {
   const found = problems();
   if (live !== basis) found.unshift('الخريطة المنشورة تغيّرت أو لم تُحمَّل في هذه المسودة. النشر سيستبدلها.');
   if (found.length && !confirm(`${found.join('\n')}\n\nنشر رغم ذلك؟`)) return status('لم يُنشر.');
-  await publisher.publish(g);
-  remember(g);
+  const sent = structuredClone(g); // edits made while uploading are not part of this publish
+  await publisher.publish(sent);
+  remember(sent);
   status('تم النشر.' + later());
   await versions();
 });

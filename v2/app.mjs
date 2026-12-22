@@ -156,6 +156,7 @@ async function begin() {
   setText('homeStatus', '');
   $('home').hidden = true;
   $('guide').hidden = false;
+  $('view').hidden = false;
   render();
   compass.listen();
   if (state.path.some(id => hasGeo(g.nodes.find(n => n.id === id)))) {
@@ -165,11 +166,13 @@ async function begin() {
     }, () => { pos = null; update(); }, { enableHighAccuracy: true, maximumAge: 1000 });
   }
   const mine = ++session;
-  wakeLock = await navigator.wakeLock?.request('screen').catch(() => null);
+  const lock = await navigator.wakeLock?.request('screen').catch(() => null);
+  // "End" may have been pressed during any of these waits.
+  if (mine !== session) { lock?.release(); return; }
+  wakeLock = lock;
   let camera = null;
   try {
     camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
-    // "End" may have been pressed while the permission prompt was open.
     if (mine !== session) { camera.getTracks().forEach(tr => tr.stop()); return; }
     stream = camera;
     $('video').srcObject = camera;
@@ -177,6 +180,7 @@ async function begin() {
   } catch {
     camera?.getTracks().forEach(tr => tr.stop());
     stream = null;
+    if (mine === session) $('view').hidden = true; // no camera: give the space to the text and map
   }
   if (mine !== session) return;
   timers = [setInterval(scan, 350), setInterval(update, 500)];
@@ -205,7 +209,10 @@ async function load() {
 }
 
 $('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('uotnav.lang', lang); paint(); };
-$('start').onclick = begin;
+$('start').onclick = async () => {
+  $('start').disabled = true; // a second tap while GPS is searching would start two walks
+  try { await begin(); } finally { $('start').disabled = false; }
+};
 $('reached').onclick = () => send({ type: 'reached' });
 $('facing').onclick = calibrate;
 $('voice').onclick = () => {

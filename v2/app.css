@@ -1,8 +1,8 @@
 /* Calm academic look: navy paper, gold used only for direction and the main action. Light type. */
-@font-face { font-family: Plex; font-weight: 300; font-display: swap; src: url(fonts/plex-arabic-300.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: Plex; font-weight: 600; font-display: swap; src: url(fonts/plex-arabic-600.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFC; }
-@font-face { font-family: Plex; font-weight: 300; font-display: swap; src: url(fonts/plex-latin-300.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
-@font-face { font-family: Plex; font-weight: 600; font-display: swap; src: url(fonts/plex-latin-600.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: Plex; font-weight: 300; font-display: swap; src: url(fonts/plex-arabic-300.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFC; } /* ds-allow-hardcode: the face definition itself */
+@font-face { font-family: Plex; font-weight: 600; font-display: swap; src: url(fonts/plex-arabic-600.woff2) format("woff2"); unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200F, U+FB50-FDFF, U+FE70-FEFC; } /* ds-allow-hardcode: the face definition itself */
+@font-face { font-family: Plex; font-weight: 300; font-display: swap; src: url(fonts/plex-latin-300.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; } /* ds-allow-hardcode: the face definition itself */
+@font-face { font-family: Plex; font-weight: 600; font-display: swap; src: url(fonts/plex-latin-600.woff2) format("woff2"); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+20AC, U+2122; } /* ds-allow-hardcode: the face definition itself */
 :root {
   --navy: #0b1f3a; --surface: #122a4c; --line: #2b4670; --gold: #d9bb63; --ink: #f4f6fa; --muted: #b7c3d8; --danger: #a9261f;
   --radius: 0.75rem; --gap: 0.75rem; --font: Plex, "Segoe UI", Tahoma, system-ui, sans-serif;
@@ -38,12 +38,12 @@ legend { padding: 0; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 60
 .intro { display: flex; align-items: center; gap: 1rem; }
 .intro p { margin: 0; font-size: 1.25rem; line-height: 1.6; }
 .mascot { width: 5rem; height: auto; flex: none; }
-#view { position: relative; aspect-ratio: 3 / 4; max-height: 50vh; width: 100%; background: #000; border-radius: 1rem; overflow: hidden; }
+#view { position: relative; aspect-ratio: 3 / 4; max-height: 46vh; width: 100%; background: #000; border-radius: 1rem; overflow: hidden; }
 #video { width: 100%; height: 100%; object-fit: cover; }
 #arrow { position: absolute; bottom: 8%; left: 27%; width: 46%; fill: var(--gold); stroke: var(--navy); stroke-width: 3; transform: perspective(18.75rem) rotateX(50deg) rotate(var(--turn, 0deg)); }
-#warn { position: absolute; top: 0.5rem; left: 0.5rem; right: 0.5rem; margin: 0; padding: 0.5rem; border-radius: 0.5rem; background: var(--danger); text-align: center; font-weight: 600; }
-#instruction { margin-top: var(--gap); font-size: 1.75rem; color: var(--gold); }
-#detail { margin: 0; }
+#warn { margin: 0 0 var(--gap); padding: 0.5rem; border-radius: 0.5rem; background: var(--danger); text-align: center; font-weight: 600; }
+#instruction { margin-top: 0; font-size: 1.75rem; color: var(--gold); }
+#detail { margin: 0 0 var(--gap); }
 svg.map { width: 100%; height: 14rem; margin-top: 0.5rem; background: var(--surface); border-radius: 0.75rem; }
 svg.map line { stroke: var(--muted); stroke-width: 2; opacity: .5; vector-effect: non-scaling-stroke; }
 svg.map line.path { stroke: var(--gold); stroke-width: 5; opacity: 1; }
