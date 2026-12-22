@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://tile.openstreetmap.org">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://tile.openstreetmap.org; media-src 'self' blob:">
 <title>محرر خريطة الحرم</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="app.css">
@@ -47,6 +47,36 @@
     <canvas id="plan"></canvas>
     <svg id="localMap" class="map" role="img" aria-label="النقاط الداخلية"></svg>
   </section>
+
+  <details id="videoSurvey" class="survey">
+    <summary>استيراد فيديو الممر (اختياري)</summary>
+    <p class="small">صوّر الممر دون أشخاص، ثم ثبّت نقاط التفتيش من اللقطات. الفيديو والصور لا تُرفع إلى أي مكان؛ تبقى اللقطات على هذا الجهاز فقط. لا نستنتج المسافات أو المواقع منه.</p>
+    <label>اختر فيديو من الهاتف <input id="surveyFile" type="file" accept="video/*"></label>
+    <video id="surveyVideo" controls playsinline preload="metadata" aria-label="فيديو الممر المحلي"></video>
+    <div class="row survey-controls">
+      <button id="surveyBack" type="button" disabled>رجوع 5 ثوانٍ</button>
+      <output id="surveyTime" dir="ltr" aria-label="وقت اللقطة">—</output>
+      <button id="surveyForward" type="button" disabled>تقديم 5 ثوانٍ</button>
+    </div>
+    <label>اسم نقطة التفتيش <input id="surveyName" maxlength="80" placeholder="مثال: نهاية الممر"></label>
+    <label>نوع الانعطاف
+      <select id="surveyTurn">
+        <option value="straight">مستقيم</option><option value="left">يسار</option><option value="right">يمين</option>
+        <option value="back">استدارة</option><option value="arrival">وصول</option>
+      </select>
+    </label>
+    <button id="surveyCapture" class="primary" type="button" disabled>ثبّت هذه اللقطة</button>
+    <p id="surveyStatus" role="status" class="small">اختر الفيديو، ثم انتقل إلى أول نقطة.</p>
+    <h3>ترتيب نقاط التفتيش</h3>
+    <p class="small">الترتيب حسب وقت التصوير. اربط كل لقطة بنقطة مقاسة من الخريطة أو المخطط. كل مقطع جديد غير مؤكد حتى تمشيه وتتحقق منه.</p>
+    <p id="surveyEmpty" class="small">لم تُثبت أي لقطة بعد.</p>
+    <ol id="surveyPoints"></ol>
+    <p id="surveyLinkHint" class="small" hidden>اختر نقطتين مقاستين على الأقل، واربط كل لقطة بنقطة مناسبة. الانتقال بين مبنيين يحتاج باباً مقاساً.</p>
+    <div class="row">
+      <button id="surveyLink" type="button" disabled>اربط النقاط المقاسة بالترتيب</button>
+      <button id="surveyClear" type="button" disabled>مسح مسودة الفيديو</button>
+    </div>
+  </details>
 
   <h2 class="editor-step"><span aria-hidden="true">02</span> تحديد النقطة والمبنى</h2>
   <section id="selected"></section>

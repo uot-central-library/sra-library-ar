@@ -23,3 +23,20 @@
   .editor .row > button { flex: 1 1 calc(50% - var(--gap)); }
   .editor .row > .primary { flex-basis: 100%; }
 }
+
+/* Local video survey only; it never affects the student application or its cache. */
+.editor .survey { border: thin solid var(--line); border-radius: var(--radius); padding: var(--gap); margin: var(--gap) 0; }
+.editor .survey summary { min-height: calc(var(--gap) * 3); cursor: pointer; font-weight: 600; }
+.editor .survey video { display: block; width: 100%; max-height: 45vh; background: var(--surface); border-radius: var(--radius); }
+.editor .survey select { width: 100%; min-height: 3rem; background: var(--surface); color: var(--ink); font: inherit; border: thin solid var(--line); border-radius: var(--radius); padding: calc(var(--gap) / 2); }
+.editor #surveyTime { flex: 0 1 auto; align-self: center; text-align: center; font-variant-numeric: tabular-nums; }
+.editor #surveyCapture { width: 100%; }
+.editor #surveyPoints { margin: var(--gap) 0; padding-inline-start: var(--gap); }
+.editor .survey h3 { font-size: 1em; font-weight: 600; }
+.editor .survey-frame { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: var(--gap); align-items: start; }
+.editor .survey-frame img { width: 100%; height: auto; border-radius: var(--radius); background: var(--surface); }
+.editor .survey-frame p { margin: 0; }
+.editor .survey-frame strong { overflow-wrap: anywhere; }
+
+.editor .survey-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.editor .survey-controls #surveyTime { grid-column: 1 / -1; grid-row: 1; }

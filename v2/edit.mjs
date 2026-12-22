@@ -5,6 +5,7 @@ import { createFloorPlan } from './editor-floor-plan.mjs';
 import { drawPointPanel } from './editor-point-panel.mjs';
 import { setupPublishing } from './editor-publishing.mjs';
 import { setupQr } from './editor-qr.mjs';
+import { createVideoSurvey } from './editor-video.mjs';
 
 const KEY = 'uotnav.draft';
 const status = text => { $('status').textContent = text; };
@@ -20,7 +21,10 @@ selected = g.nodes.at(-1)?.id ?? null;
 
 const node = (id, graph = g) => graph.nodes.find(n => n.id === id);
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(g)); return true; }
+  const text = JSON.stringify(g);
+  try { localStorage.setItem(KEY, text); return true; } catch { /* full: try again without the video draft */ }
+  // Video thumbnails can be captured again; the map cannot.
+  try { localStorage.removeItem('uotnav.video-survey.v1'); localStorage.setItem(KEY, text); return true; }
   catch { status('تعذر الحفظ على الجهاز. نزّل الملف الآن.'); return false; }
 }
 // The published map this draft was built from: publishing over anything else needs a yes.
@@ -97,6 +101,8 @@ const setSelected = id => { selected = id; };
 const outdoor = createOutdoorMap({ addNode, pick, status });
 const floorPlan = createFloorPlan({ getGraph, getSelected, node, change, addNode, pick, status });
 
+const videoSurvey = createVideoSurvey({ getGraph, change });
+
 function render() {
   outdoor.render(g, selected, node);
   $('nodes').replaceChildren(...g.nodes.map(n => {
@@ -108,6 +114,7 @@ function render() {
   $('link').setAttribute('aria-pressed', String(linking));
   drawPointPanel({ g, selected, node, change, newId, setSelected, render });
   floorPlan.render();
+  videoSurvey.render();
   drawMap($('localMap'), g, { indoor: true, area: node(selected)?.area, here: selected });
 }
 
