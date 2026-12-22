@@ -1,5 +1,5 @@
 import { hasGeo, hasLocal, measure, norm, shortestPath, validate } from './graph.mjs';
-import { leg, start, step, view } from './guide.mjs';
+import { leg, start, step, steps, view } from './guide.mjs';
 import { createCompass } from './compass.mjs';
 import { saveForOffline } from './offline.mjs';
 import { readSign } from './signs.mjs';
@@ -83,6 +83,7 @@ function update() {
     // 72 m a minute: an easy indoor walking pace.
     setText('detail', `${T[lang].detail(Math.round(v.distance), name(v.to), Math.round(v.remaining))} ${T[lang].minutes(Math.max(1, Math.round(v.remaining / 72)))}`);
   }
+  setText('target', name(v.arrived ? v.node : v.to));
   $('arrow').style.display = !stream || v.arrived || v.delta === null ? 'none' : '';
   if (v.delta != null) $('arrow').style.setProperty('--turn', `${v.delta}deg`);
   $('reached').disabled = v.arrived;
@@ -132,6 +133,11 @@ function render() {
   const at = g.nodes.find(n => n.id === state.path[state.i]);
   const indoor = !state.joining && (leg(state) ? leg(state).mode === 'indoor' : hasLocal(at));
   drawMap($('map'), g, { indoor, area: at.area, path: state.path, here: at.id, goal: state.to, pos });
+  $('steps').replaceChildren(...steps(state).map(s => {
+    const item = el('li', { className: s.done ? 'done' : '' }, s.distance === null ? T[lang].goTo(name(s.to)) : T[lang].step(t(s.turn), Math.round(s.distance), name(s.to)));
+    if (s.current) item.setAttribute('aria-current', 'step');
+    return item;
+  }));
   update();
 }
 

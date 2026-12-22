@@ -49,6 +49,11 @@ legend { padding: 0; margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 60
 #warn { margin: 0 0 var(--gap); padding: 0.5rem; border-radius: 0.5rem; background: var(--danger); text-align: center; font-weight: 600; }
 #instruction { margin-top: 0; font-size: 1.75rem; color: var(--gold); }
 #detail { margin: 0 0 var(--gap); }
+#target { position: absolute; top: var(--gap); left: 50%; translate: -50% 0; max-width: 90%; margin: 0; padding: 0.25rem 0.75rem; border-radius: 2rem; background: var(--navy); border: thin solid var(--gold); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.steps { margin: 0; padding-inline-start: 1.5rem; }
+.steps li { padding: 0.25rem 0; border-bottom: thin solid var(--line); }
+.steps li.done { color: var(--muted); text-decoration: line-through; }
+.steps li[aria-current=step] { color: var(--gold); font-weight: 600; }
 svg.map { width: 100%; height: 14rem; margin-top: 0.5rem; background: var(--surface); border-radius: 0.75rem; }
 svg.map line { stroke: var(--muted); stroke-width: 2; opacity: .5; vector-effect: non-scaling-stroke; }
 svg.map line.path { stroke: var(--gold); stroke-width: 5; opacity: 1; }

@@ -40,6 +40,7 @@
   <div id="view">
     <video id="video" playsinline muted></video>
     <svg id="arrow" viewBox="0 0 100 100" aria-hidden="true"><path d="M50 4 88 48H66v46H34V48H12Z"/></svg>
+    <p id="target" aria-hidden="true"></p>
   </div>
   <div class="row">
     <button id="reached" class="primary" type="button" data-t="reached"></button>
@@ -49,6 +50,8 @@
   </div>
   <fieldset id="inside" hidden><legend data-t="inside"></legend><div id="insideList" class="pick"></div></fieldset>
   <svg id="map" class="map" role="img" aria-label="Map"></svg>
+  <h2 data-t="steps"></h2>
+  <ol id="steps" class="steps"></ol>
 </main>
 
 <script src="vendor/jsQR.js"></script>

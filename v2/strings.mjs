@@ -1,7 +1,7 @@
 // Every visitor-facing sentence, in both languages.
 export const STRINGS = {
   ar: {
-    inside: 'وصلت المدخل. إلى أين في الداخل؟', goneSign: 'هذا الملصق غير موجود في الخريطة الحالية. اختر نقطة البداية.', voice: 'الصوت', metresTo: 'متر إلى', stepFree: 'بدون درج', minutes: n => `حوالي ${n} دقيقة.`,
+    inside: 'وصلت المدخل. إلى أين في الداخل؟', goneSign: 'هذا الملصق غير موجود في الخريطة الحالية. اختر نقطة البداية.', steps: 'خطوات الطريق', step: (turn, m, to) => `${turn}، ${m} م إلى ${to}`, goTo: to => `توجّه إلى ${to}`, voice: 'الصوت', metresTo: 'متر إلى', stepFree: 'بدون درج', minutes: n => `حوالي ${n} دقيقة.`,
     saving: 'جارٍ حفظ الدليل على هاتفك...', saved: 'محفوظ على هاتفك: يعمل الإرشاد بدون إنترنت.', unsaved: 'لم يُحفظ للعمل بدون إنترنت على هذا المتصفح.',
     title: 'دليل المكتبة المركزية', org: 'الجامعة التكنولوجية', intro: 'اختر وجهتك، ثم اتبع السهم.', from: 'من أين تبدأ', to: 'إلى أين', start: 'ابدأ', reached: 'وصلت للنقطة',
     facing: 'أنا مقابل الملصق', stop: 'إنهاء', editor: 'محرر الخريطة (للإدارة)', gps: 'موقعي الحالي (GPS، خارج المبنى)',
@@ -14,7 +14,7 @@ export const STRINGS = {
     noRoute: 'لا يوجد مسار مؤكد بين هاتين النقطتين.', far: m => `أنت على بعد ${m} م من أقرب مسار. اذهب إلى باب الجامعة أو اختر نقطة بداية.`, locating: 'جارٍ تحديد موقعك...', noLocation: 'تعذر تحديد موقعك. اختر نقطة البداية.', loadError: 'تعذر تحميل الخريطة.',
   },
   en: {
-    inside: 'You are at the entrance. Where to inside?', goneSign: 'This sign is not on the current map. Choose a start point.', voice: 'Voice', metresTo: 'metres to', stepFree: 'Avoid stairs', minutes: n => `About ${n} min.`,
+    inside: 'You are at the entrance. Where to inside?', goneSign: 'This sign is not on the current map. Choose a start point.', steps: 'Route steps', step: (turn, m, to) => `${turn}, ${m} m to ${to}`, goTo: to => `Head to ${to}`, voice: 'Voice', metresTo: 'metres to', stepFree: 'Avoid stairs', minutes: n => `About ${n} min.`,
     saving: 'Saving the guide to your phone...', saved: 'Saved on your phone: guidance works without internet.', unsaved: 'Not saved for offline use in this browser.',
     title: 'Central Library Guide', org: 'University of Technology, Iraq', intro: 'Choose a destination, then follow the arrow.', from: 'Start from', to: 'Go to', start: 'Start', reached: 'I reached it',
     facing: 'I am facing the sign', stop: 'End', editor: 'Map editor (staff)', gps: 'My location (GPS, outdoors)',

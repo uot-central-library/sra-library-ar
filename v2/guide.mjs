@@ -1,5 +1,5 @@
 // Guidance as a small state machine: state + event -> state. No DOM, so every case is testable.
-import { geoOffset, hasGeo, hasLocal, measure, norm, shortestPath } from './graph.mjs';
+import { geoOffset, hasGeo, measure, norm, shortestPath } from './graph.mjs';
 
 const byId = (g, id) => g.nodes.find(n => n.id === id);
 
@@ -81,8 +81,21 @@ export function view(s, { heading = null, pos = null } = {}) {
   let remaining = distance;
   for (let i = s.i + (s.joining ? 0 : 1); i < s.path.length - 1; i++) remaining += measure(byId(s.g, s.path[i]), byId(s.g, s.path[i + 1])).distance;
   const delta = heading === null ? null : norm(bearing - heading);
-  const before = s.joining ? bearing : s.legStartBearing ?? (hasLocal(current.from) ? current.from.face : null) ?? bearing;
+  const before = s.joining ? bearing : s.legStartBearing ?? (current.mode === 'indoor' ? current.from.face : null) ?? bearing;
   return { arrived: false, mode, to: target, distance, remaining, delta, turn: turnKind(delta ?? bearing - before), offRoute };
+}
+
+// The whole walk as a readable list: the text alternative to the arrow.
+export function steps(s) {
+  const list = s.path.slice(1).map((id, i) => {
+    const from = byId(s.g, s.path[i]), to = byId(s.g, id), walk = measure(from, to);
+    const previous = i ? measure(byId(s.g, s.path[i - 1]), from) : null;
+    // A turn only means something against a bearing from the same frame: the last leg, or the sign's facing.
+    const before = previous?.mode === walk.mode ? previous.bearing : walk.mode === 'indoor' ? from.face ?? walk.bearing : walk.bearing;
+    return { to, distance: walk.distance, turn: turnKind(walk.bearing - before), done: i < s.i, current: i === s.i && !s.joining };
+  });
+  // A GPS start is not on the first point yet: getting there is the current step, with no fixed distance.
+  return s.joining ? [{ to: byId(s.g, s.path[0]), distance: null, done: false, current: true }, ...list] : list;
 }
 
 export function turnKind(delta) {
