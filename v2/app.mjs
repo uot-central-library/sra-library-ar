@@ -56,6 +56,7 @@ function paint() {
   setText('banner', draft ? t('draft') : g.demo ? t('demo') : '');
   const groups = placeGroups(g);
   const sign = g.nodes.find(n => n.id === params.get('at'));
+  if (params.has('at') && !sign) setText('homeStatus', t('goneSign'));
   picker('from', sign && !sign.place ? withStart(groups, sign) : groups, sign?.id, g.nodes.some(hasGeo) ? [['gps', t('gps')]] : []);
   // Destinations list the far rooms first: they are what visitors come for.
   picker('to', groups.map(x => ({ area: x.area, places: [...x.places].reverse() })), params.get('to'));
