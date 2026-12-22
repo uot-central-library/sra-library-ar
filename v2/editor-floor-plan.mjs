@@ -29,7 +29,7 @@ export function createFloorPlan({ getGraph, getSelected, node, change, addNode, 
       }
       getGraph().nodes.filter(n => hasLocal(n) && n.area === planArea()).forEach(n => dot(toPixel(n), n.id === getSelected() ? 'orange' : 'blue'));
     }
-    $('planStatus').textContent = scale.length < 2 ? `اضغط نقطتي المقياس (${scale.length}/2)` : !pixelsPerMetre() ? 'اكتب المسافة بين نقطتي المقياس' : !anchor ? 'حدد باب المكتبة (أو نقطة داخلية) ثم اضغط موقعها على المخطط' : 'اضغط لإضافة نقطة';
+    $('planStatus').textContent = scale.length < 2 ? `اضغط نقطتي المقياس (${scale.length}/2)` : !pixelsPerMetre() ? 'اكتب المسافة بين نقطتي المقياس' : !anchor ? 'حدد باب المبنى (أو نقطة داخلية) ثم اضغط موقعها على المخطط' : 'اضغط لإضافة نقطة';
   }
   $('planFile').onchange = ev => {
     if (!ev.target.files[0]) return;

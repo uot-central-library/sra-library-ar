@@ -11,6 +11,7 @@ export async function setupPublishing({ getGraph, replace, status, getBasis, rem
   if (target) {
     $('secretLabel').textContent = `مفتاح GitHub (للمستودع ${target.repo} فقط)`;
     $('tokenHelp').hidden = false;
+    $('tokenOwner').textContent = target.owner;
     $('password').autocomplete = 'off';
   }
   // One publishing action at a time: a double tap must not publish and roll back at once.

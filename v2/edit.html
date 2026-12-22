@@ -21,7 +21,7 @@
   <h2 class="editor-step"><span aria-hidden="true">01</span> تحديد المسار</h2>
   <div class="row">
     <button id="tabOut" type="button" aria-pressed="true">خارج المبنى</button>
-    <button id="tabIn" type="button" aria-pressed="false">داخل المكتبة</button>
+    <button id="tabIn" type="button" aria-pressed="false">داخل المبنى</button>
   </div>
   <div class="row">
     <button id="undo" type="button">تراجع</button>
@@ -40,7 +40,7 @@
   </section>
 
   <section id="indoor" hidden>
-    <p class="small">1) ارفع صورة المخطط (لا تُرسل). 2) اضغط نقطتين بينهما مسافة تعرفها. 3) حدد باب المكتبة من القائمة واضغط موقعه. 4) اضغط نقاط الممر بالترتيب.</p>
+    <p class="small">1) ارفع صورة المخطط (لا تُرسل). 2) اضغط نقطتين بينهما مسافة تعرفها. 3) حدد باب المبنى من القائمة واضغط موقعه. 4) اضغط نقاط الممر بالترتيب.</p>
     <label>صورة المخطط <input id="planFile" type="file" accept="image/*"></label>
     <label>المسافة الحقيقية بين نقطتي المقياس (م) <input id="metres" type="number" min="0.5" step="0.1"></label>
     <p id="planStatus" role="status"></p>
@@ -62,7 +62,7 @@
   <h2 class="editor-step"><span aria-hidden="true">04</span> النشر والإصدارات</h2>
   <fieldset id="server">
     <legend>النشر للطلاب</legend>
-    <p id="tokenHelp" class="small" hidden>أنشئ مفتاحاً من <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة مفاتيح GitHub</a>: اختر Only select repositories ثم هذا المستودع، وصلاحية Contents: Read and write، ومدة قصيرة. المفتاح لا يُحفظ في المتصفح. لا ترسله لأحد.</p>
+    <p id="tokenHelp" class="small" hidden>أنشئ مفتاحاً من <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة مفاتيح GitHub</a>: في Resource owner اختر <strong id="tokenOwner" dir="ltr"></strong>، ثم Only select repositories ثم هذا المستودع، وصلاحية Contents: Read and write، ومدة قصيرة. المفتاح لا يُحفظ في المتصفح. لا ترسله لأحد.</p>
     <label><span id="secretLabel">كلمة مرور الإدارة</span> <input id="password" type="password" autocomplete="current-password"></label>
     <div class="row">
       <button id="login" type="button">دخول</button>
