@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://tile.openstreetmap.org">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.github.com; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://tile.openstreetmap.org">
 <title>محرر خريطة الحرم</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="app.css">
@@ -56,8 +56,9 @@
   </div>
   <label>استيراد ملف <input id="import" type="file" accept=".json,application/json"></label>
   <fieldset id="server">
-    <legend>النشر على الخادم</legend>
-    <label>كلمة مرور الإدارة <input id="password" type="password" autocomplete="current-password"></label>
+    <legend>النشر للطلاب</legend>
+    <p id="tokenHelp" class="small" hidden>أنشئ مفتاحاً من <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة مفاتيح GitHub</a>: اختر Only select repositories ثم هذا المستودع، وصلاحية Contents: Read and write، ومدة قصيرة. المفتاح لا يُحفظ في المتصفح. لا ترسله لأحد.</p>
+    <label><span id="secretLabel">كلمة مرور الإدارة</span> <input id="password" type="password" autocomplete="current-password"></label>
     <div class="row">
       <button id="login" type="button">دخول</button>
       <button id="publish" type="button" class="primary" disabled>نشر للطلاب</button>

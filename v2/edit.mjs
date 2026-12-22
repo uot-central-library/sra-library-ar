@@ -1,11 +1,12 @@
 import { emptyGraph, hasGeo, hasLocal, measure, validate } from './graph.mjs';
 import { $, drawMap, el } from './ui.mjs';
+import { githubPublisher, pagesTarget, serverPublisher } from './publish.mjs';
 
 const KEY = 'uotnav.draft';
 const status = text => { $('status').textContent = text; };
 const read = text => validate(JSON.parse(text));
 
-let g, past = [], future = [], selected = null, linking = false, token = null, version = null;
+let g, past = [], future = [], selected = null, linking = false;
 try { g = read(localStorage.getItem(KEY)); }
 catch { g = await fetch('graph.json').then(r => r.json()).then(validate).catch(emptyGraph); }
 selected = g.nodes.at(-1)?.id ?? null;
@@ -225,50 +226,43 @@ $('import').onchange = async ev => {
   ev.target.value = '';
 };
 
-// Server (full-stack mode). On static hosting these calls fail and the file export is the way out.
-async function call(path, method = 'GET', body) {
-  const res = await fetch(path, { method, body: body && JSON.stringify(body), headers: { ...(body && { 'Content-Type': 'application/json' }), ...(token && { Authorization: `Bearer ${token}` }) } });
-  const value = await res.json().catch(() => ({}));
-  if (!res.ok) throw Error(value.error || `الخادم غير متاح (${res.status})`);
-  return { value, res };
+// Publishing: our server when it answers, otherwise straight to the GitHub Pages repository.
+const hasServer = (await fetch('api/graph', { cache: 'no-store' }).catch(() => null))?.ok;
+const target = hasServer ? null : pagesTarget(location.href);
+const publisher = hasServer ? serverPublisher() : target && githubPublisher(target);
+$('server').hidden = !publisher;
+if (target) {
+  $('secretLabel').textContent = `مفتاح GitHub (للمستودع ${target.repo} فقط)`;
+  $('tokenHelp').hidden = false;
 }
-async function published() {
-  const res = await fetch('api/graph', { cache: 'no-store' });
-  if (!res.ok) throw Error('الخادم غير متاح');
-  return { graph: validate(await res.json()), version: Number(res.headers.get('x-graph-version')) };
-}
+const guard = action => async () => { try { await action(); } catch (e) { status(e.message); } };
+const later = () => (target ? ' يظهر للطلاب خلال دقائق.' : '');
 async function versions() {
-  const { value } = await call('api/versions');
-  $('versions').replaceChildren(...value.map(v => {
-    const b = el('button', { type: 'button', textContent: `رجوع للنسخة ${v.id} (${v.created_at.slice(0, 16).replace('T', ' ')})` });
+  $('versions').replaceChildren(...(await publisher.history()).map(v => {
+    const b = el('button', { type: 'button', textContent: `رجوع للنسخة ${v.label}` });
     b.onclick = guard(async () => {
-      version = (await call('api/rollback', 'POST', { version: v.id })).value.version;
-      status(`نُشرت النسخة ${v.id} من جديد`);
+      await publisher.restore(v.id);
+      status('نُشرت النسخة القديمة من جديد.' + later());
       await versions();
     });
     return b;
   }));
 }
-const guard = action => async () => { try { await action(); } catch (e) { status(e.message); } };
 $('login').onclick = guard(async () => {
-  token = (await call('api/login', 'POST', { password: $('password').value })).value.token;
+  await publisher.signIn($('password').value);
   $('password').value = '';
-  // Publishing is checked against the version that was live at sign-in, or at the last load.
-  version ??= (await published()).version;
   $('publish').disabled = false;
   status('تم الدخول');
   await versions();
 });
 $('publish').onclick = guard(async () => {
-  version = (await call('api/graph', 'PUT', { baseVersion: version, graph: g })).value.version;
-  status(`نُشرت النسخة ${version}`);
+  await publisher.publish(g);
+  status('تم النشر.' + later());
   await versions();
 });
 $('pull').onclick = guard(async () => {
-  const live = await published();
-  version = live.version;
-  replace(live.graph);
-  status(`حُمّلت النسخة ${version}. التراجع يعيد مسودتك.`);
+  replace(await publisher.load());
+  status('حُمّلت الخريطة المنشورة. التراجع يعيد مسودتك.');
 });
 
 $('base').value = localStorage.getItem('uotnav.base') || new URL('index.html', location.href).href;
