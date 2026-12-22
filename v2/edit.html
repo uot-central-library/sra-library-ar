@@ -7,15 +7,18 @@
 <title>محرر خريطة الحرم</title>
 <link rel="stylesheet" href="vendor/leaflet.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="editor.css">
 </head>
-<body>
+<body class="editor">
 <header>
   <img src="library-logo.png" alt="المكتبة المركزية" width="40" height="40">
   <h1>محرر خريطة الحرم</h1>
   <a href="index.html">التطبيق</a>
 </header>
 <main>
+  <p class="editor-intro">أضف مساراً، حدّد المبنى ونقاطه، ثم اختبره قبل النشر.</p>
   <p id="status" role="status"></p>
+  <h2 class="editor-step"><span aria-hidden="true">01</span> تحديد المسار</h2>
   <div class="row">
     <button id="tabOut" type="button" aria-pressed="true">خارج المبنى</button>
     <button id="tabIn" type="button" aria-pressed="false">داخل المكتبة</button>
@@ -45,16 +48,18 @@
     <svg id="localMap" class="map" role="img" aria-label="النقاط الداخلية"></svg>
   </section>
 
+  <h2 class="editor-step"><span aria-hidden="true">02</span> تحديد النقطة والمبنى</h2>
   <section id="selected"></section>
   <fieldset><legend>النقاط</legend><div id="nodes" class="pick"></div></fieldset>
 
-  <h2>النشر</h2>
+  <h2 class="editor-step"><span aria-hidden="true">03</span> المسودة والمعاينة</h2>
   <label><input id="demo" type="checkbox">بيانات تجريبية (تظهر للطلاب كتحذير وتسمح بمقاطع غير مؤكدة)</label>
   <div class="row">
     <button id="test" type="button">فحص المسودة</button>
     <button id="export" type="button">تنزيل graph.json</button>
   </div>
   <label>استيراد ملف <input id="import" type="file" accept=".json,application/json"></label>
+  <h2 class="editor-step"><span aria-hidden="true">04</span> النشر والإصدارات</h2>
   <fieldset id="server">
     <legend>النشر للطلاب</legend>
     <p id="tokenHelp" class="small" hidden>أنشئ مفتاحاً من <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">صفحة مفاتيح GitHub</a>: اختر Only select repositories ثم هذا المستودع، وصلاحية Contents: Read and write، ومدة قصيرة. المفتاح لا يُحفظ في المتصفح. لا ترسله لأحد.</p>
@@ -67,7 +72,7 @@
     <div id="versions"></div>
   </fieldset>
 
-  <h2>ملصقات QR</h2>
+  <h2 class="editor-step"><span aria-hidden="true">05</span> ملصقات QR</h2>
   <label>عنوان التطبيق (HTTPS) <input id="base" type="url"></label>
   <div class="row"><button id="makeQr" type="button">إنشاء الملصقات</button><button id="print" type="button">طباعة</button></div>
   <div id="sheets"></div>

@@ -1,0 +1,25 @@
+/* Editor-only styling; all institutional tokens come from app.css. */
+.editor main { max-width: calc(34rem + var(--gap) * 2); }
+.editor .editor-intro { margin: 0 0 var(--gap); color: var(--muted); }
+.editor #status { min-height: calc(var(--gap) * 2); margin: var(--gap) 0; color: var(--ink); overflow-wrap: anywhere; }
+.editor .editor-step { display: flex; align-items: center; gap: var(--gap); border-top: thin solid var(--line); padding-top: var(--gap); margin-top: calc(var(--gap) * 2); }
+.editor .editor-step span { color: var(--muted); font-weight: 300; font-size: 0.875em; font-variant-numeric: tabular-nums; }
+.editor #selected > h2 { font-size: 1em; font-weight: 300; color: var(--muted); }
+.editor #selected, .editor #server { min-width: 0; }
+.editor legend { color: var(--muted); }
+.editor a { color: var(--ink); }
+.editor button[aria-pressed=true]:not(.primary) { background: var(--surface); color: var(--ink); border-color: var(--muted); box-shadow: none; }
+.editor .pick label:has(:checked) { border-color: var(--ink); box-shadow: none; }
+.editor input[type=radio], .editor input[type=checkbox] { accent-color: var(--muted); }
+.editor :focus-visible { outline-color: var(--ink); }
+.editor .row > * { min-width: 0; overflow-wrap: anywhere; }
+.editor input[type=file] { max-width: 100%; padding-inline: var(--gap); }
+.editor #osm { max-height: 46vh; }
+.editor #versions { display: grid; gap: var(--gap); }
+.editor #versions button { text-align: start; }
+.editor .item { overflow-wrap: anywhere; }
+@media (max-width: 28rem) {
+  .editor main { padding-inline: var(--gap); }
+  .editor .row > button { flex: 1 1 calc(50% - var(--gap)); }
+  .editor .row > .primary { flex-basis: 100%; }
+}

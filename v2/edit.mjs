@@ -1,7 +1,10 @@
-import { emptyGraph, hasGeo, hasLocal, measure, norm, sameFrame, validate } from './graph.mjs';
+import { emptyGraph, hasGeo, hasLocal, measure, sameFrame, validate } from './graph.mjs';
 import { $, drawMap, el } from './ui.mjs';
-import { moveToArea } from './places.mjs';
-import { githubPublisher, pagesTarget, serverPublisher } from './publish.mjs';
+import { createOutdoorMap } from './editor-outdoor.mjs';
+import { createFloorPlan } from './editor-floor-plan.mjs';
+import { drawPointPanel } from './editor-point-panel.mjs';
+import { setupPublishing } from './editor-publishing.mjs';
+import { setupQr } from './editor-qr.mjs';
 
 const KEY = 'uotnav.draft';
 const status = text => { $('status').textContent = text; };
@@ -88,153 +91,14 @@ function pick(id) {
   render();
 }
 
-// Outdoor map.
-const map = L.map('osm').setView([33.3152, 44.3661], 12);
-L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors', referrerPolicy: 'origin' }).addTo(map);
-const layer = L.layerGroup().addTo(map);
-const round = v => Number(v.toFixed(6));
-map.on('click', e => addNode({ lat: round(e.latlng.lat), lon: round(e.latlng.wrap().lng) }));
-
-const position = use => navigator.geolocation.getCurrentPosition(use, () => status('تعذر تحديد الموقع.'), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
-$('here').onclick = () => position(p => {
-  if (p.coords.accuracy > 20) return status(`دقة GPS ضعيفة (±${Math.round(p.coords.accuracy)} م). أعد المحاولة.`);
-  addNode({ lat: round(p.coords.latitude), lon: round(p.coords.longitude) });
-  map.setView([p.coords.latitude, p.coords.longitude], 19);
-});
-$('locate').onclick = () => position(p => map.setView([p.coords.latitude, p.coords.longitude], 18));
-
-// Floor plan: two scale taps, then the door, then the corridor. x/y are metres from the door.
-let image = null, scale = [], anchor = null;
-// Read from the point itself: it can be moved to another building, or the move undone.
-const planArea = () => node(anchor?.id)?.area;
-const pixelsPerMetre = () => (scale.length === 2 && Number($('metres').value) > 0 ? Math.hypot(scale[1].x - scale[0].x, scale[1].y - scale[0].y) / Number($('metres').value) : 0);
-const toPixel = n => ({ x: anchor.px + (n.x - anchor.x) * pixelsPerMetre(), y: anchor.py - (n.y - anchor.y) * pixelsPerMetre() });
-
-function drawPlan() {
-  if (!image) return;
-  const c = $('plan');
-  c.width = image.naturalWidth;
-  c.height = image.naturalHeight;
-  const ctx = c.getContext('2d'), r = Math.max(c.width, c.height) / 120;
-  ctx.drawImage(image, 0, 0);
-  ctx.lineWidth = r / 2;
-  const dot = (p, colour) => { ctx.fillStyle = colour; ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 2 * Math.PI); ctx.fill(); };
-  scale.forEach(p => dot(p, 'red'));
-  if (anchor && pixelsPerMetre()) {
-    ctx.strokeStyle = 'blue';
-    for (const e of g.edges) {
-      const a = node(e.a), b = node(e.b);
-      if (!sameFrame(a, b) || a.area !== planArea()) continue;
-      const [p, q] = [toPixel(a), toPixel(b)];
-      ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
-    }
-    g.nodes.filter(n => hasLocal(n) && n.area === planArea()).forEach(n => dot(toPixel(n), n.id === selected ? 'orange' : 'blue'));
-  }
-  $('planStatus').textContent = scale.length < 2 ? `اضغط نقطتي المقياس (${scale.length}/2)` : !pixelsPerMetre() ? 'اكتب المسافة بين نقطتي المقياس' : !anchor ? 'حدد باب المكتبة (أو نقطة داخلية) ثم اضغط موقعها على المخطط' : 'اضغط لإضافة نقطة';
-}
-$('planFile').onchange = ev => {
-  if (!ev.target.files[0]) return;
-  const img = new Image();
-  img.onload = () => { image = img; scale = []; anchor = null; drawPlan(); };
-  img.src = URL.createObjectURL(ev.target.files[0]);
-};
-$('metres').oninput = drawPlan;
-$('plan').onclick = ev => {
-  if (!image) return;
-  const box = $('plan').getBoundingClientRect();
-  const p = { x: (ev.clientX - box.left) * $('plan').width / box.width, y: (ev.clientY - box.top) * $('plan').height / box.height };
-  if (scale.length < 2) { scale.push(p); return drawPlan(); }
-  const ppm = pixelsPerMetre(), chosen = node(selected);
-  if (!ppm) return drawPlan();
-  if (!anchor) {
-    // Tie the drawing to a point that already exists, normally the door.
-    if (!chosen) return status('حدد نقطة من القائمة أولاً.');
-    const local = hasLocal(chosen) ? { x: chosen.x, y: chosen.y } : { x: 0, y: 0 };
-    anchor = { px: p.x, py: p.y, ...local, id: chosen.id };
-    if (!hasLocal(chosen)) change(d => Object.assign(node(selected, d), local, { floor: 'G' }));
-    return drawPlan();
-  }
-  const hit = g.nodes.filter(n => hasLocal(n) && n.area === planArea()).find(n => Math.hypot(toPixel(n).x - p.x, toPixel(n).y - p.y) < Math.max($('plan').width, image.naturalHeight) / 40);
-  if (hit) return pick(hit.id);
-  const metres = v => Math.round(v * 10) / 10;
-  addNode({ x: metres(anchor.x + (p.x - anchor.px) / ppm), y: metres(anchor.y - (p.y - anchor.py) / ppm), floor: 'G', qr: true }, planArea());
-};
-
-// Which building a point belongs to. Area ids are permanent, like node ids.
-function areaPicker(n) {
-  const move = id => change(d => moveToArea(d, n.id, id || undefined));
-  const options = [{ id: '', nameAr: 'خارج المباني (الحرم)' }, ...(g.areas ?? [])].map(a => {
-    const input = el('input', { type: 'radio', name: 'area', value: a.id, checked: (n.area ?? '') === a.id });
-    input.onchange = () => move(a.id);
-    return el('label', {}, input, a.nameAr);
-  });
-  const add = el('button', { type: 'button', textContent: 'مبنى أو مجموعة جديدة' });
-  add.onclick = () => {
-    const nameAr = prompt('اسم المبنى بالعربية (مثلاً: كلية الهندسة)')?.trim();
-    const nameEn = nameAr && prompt('الاسم بالإنكليزية')?.trim();
-    if (!nameEn) return;
-    change(d => {
-      const id = `a${newId()}`;
-      (d.areas ??= []).push({ id, nameAr, nameEn });
-      moveToArea(d, n.id, id);
-    });
-  };
-  return el('fieldset', {}, el('legend', {}, 'المبنى'), el('div', { className: 'pick' }, ...options), add);
-}
-
-function drawSelected() {
-  const n = node(selected);
-  if (!n) return $('selected').replaceChildren();
-  const set = (key, value) => change(d => { node(n.id, d)[key] = value; });
-  const text = (label, key) => {
-    const input = el('input', { value: n[key], maxLength: 80, name: key });
-    input.onchange = () => set(key, input.value);
-    return el('label', {}, label, input);
-  };
-  const flag = (label, key) => {
-    const input = el('input', { type: 'checkbox', checked: Boolean(n[key]), name: key });
-    input.onchange = () => set(key, input.checked);
-    return el('label', {}, input, label);
-  };
-  const face = el('input', { type: 'number', step: 1, value: n.face ?? '', name: 'face' });
-  face.onchange = () => set('face', face.value === '' ? null : Number(face.value));
-  // Facing is offered as "toward a neighbour", which is easier than degrees.
-  const neighbours = g.edges.filter(e => e.a === n.id || e.b === n.id).map(e => ({ e, other: node(e.a === n.id ? e.b : e.a) }));
-  const toward = neighbours.filter(({ other }) => sameFrame(n, other)).map(({ other }) => {
-    const b = el('button', { type: 'button', textContent: `الطالب يواجه: ${other.nameAr}` });
-    b.onclick = () => set('face', Math.round(measure(n, other).bearing));
-    return b;
-  });
-  const edges = neighbours.map(({ e, other }) => {
-    const same = x => (x.a === e.a && x.b === e.b);
-    const toggle = (label, key) => {
-      const input = el('input', { type: 'checkbox', checked: Boolean(e[key]), name: key });
-      input.onchange = () => change(d => { d.edges.find(same)[key] = input.checked; });
-      return el('label', {}, input, label);
-    };
-    const cut = el('button', { type: 'button', textContent: 'فك الربط' });
-    cut.onclick = () => change(d => { d.edges = d.edges.filter(x => !same(x)); });
-    return el('div', { className: 'item' }, el('strong', {}, `${other.nameAr} (${measure(n, other).distance.toFixed(1)} م)`), toggle('مؤكد بالمشي والقياس', 'verified'), toggle('مغلق', 'closed'), toggle('درج', 'stairs'), cut);
-  });
-  const remove = el('button', { type: 'button', textContent: 'حذف النقطة' });
-  remove.onclick = () => {
-    const near = neighbours[0]?.other.id ?? null;
-    if (change(d => { d.nodes = d.nodes.filter(x => x.id !== n.id); d.edges = d.edges.filter(e => e.a !== n.id && e.b !== n.id); })) { selected = near; render(); }
-  };
-  $('selected').replaceChildren(el('h2', {}, 'النقطة المحددة'), text('الاسم بالعربية', 'nameAr'), text('الاسم بالإنكليزية', 'nameEn'),
-    areaPicker(n), flag('مكان يختاره الطالب (بداية أو وجهة)', 'place'), flag('لها ملصق QR', 'qr'),
-    el('label', {}, 'اتجاه وجه الطالب مقابل الملصق (درجة على المخطط)', face), el('div', { className: 'row' }, ...toward), ...edges, remove);
-}
+// Modules receive only the commands and state they need; the draft stays owned here.
+const getGraph = () => g, getSelected = () => selected;
+const setSelected = id => { selected = id; };
+const outdoor = createOutdoorMap({ addNode, pick, status });
+const floorPlan = createFloorPlan({ getGraph, getSelected, node, change, addNode, pick, status });
 
 function render() {
-  layer.clearLayers();
-  for (const e of g.edges) {
-    const a = node(e.a), b = node(e.b);
-    if (hasGeo(a) && hasGeo(b)) L.polyline([[a.lat, a.lon], [b.lat, b.lon]], { dashArray: e.verified ? null : '6 6' }).addTo(layer);
-  }
-  for (const n of g.nodes.filter(hasGeo)) {
-    L.circleMarker([n.lat, n.lon], { radius: n.id === selected ? 10 : 6, color: n.id === selected ? 'orange' : 'blue', bubblingMouseEvents: false }).on('click', () => pick(n.id)).addTo(layer);
-  }
+  outdoor.render(g, selected, node);
   $('nodes').replaceChildren(...g.nodes.map(n => {
     const input = el('input', { type: 'radio', name: 'node', value: n.id, checked: n.id === selected });
     input.onchange = () => pick(n.id);
@@ -242,8 +106,8 @@ function render() {
   }));
   $('demo').checked = Boolean(g.demo);
   $('link').setAttribute('aria-pressed', String(linking));
-  drawSelected();
-  drawPlan();
+  drawPointPanel({ g, selected, node, change, newId, setSelected, render });
+  floorPlan.render();
   drawMap($('localMap'), g, { indoor: true, area: node(selected)?.area, here: selected });
 }
 
@@ -252,7 +116,7 @@ function tab(indoor) {
   $('outdoor').hidden = indoor;
   $('tabIn').setAttribute('aria-pressed', String(indoor));
   $('tabOut').setAttribute('aria-pressed', String(!indoor));
-  if (!indoor) map.invalidateSize();
+  if (!indoor) outdoor.invalidateSize();
 }
 $('tabIn').onclick = () => tab(true);
 $('tabOut').onclick = () => tab(false);
@@ -276,99 +140,7 @@ $('import').onchange = async ev => {
   ev.target.value = '';
 };
 
-// Publishing: our server when it answers, otherwise straight to the GitHub Pages repository.
-const hasServer = (await fetch('api/graph', { cache: 'no-store' }).catch(() => null))?.ok;
-const target = hasServer ? null : pagesTarget(location.href);
-const publisher = hasServer ? serverPublisher() : target && githubPublisher(target);
-$('server').hidden = !publisher;
-if (target) {
-  $('secretLabel').textContent = `مفتاح GitHub (للمستودع ${target.repo} فقط)`;
-  $('tokenHelp').hidden = false;
-  $('password').autocomplete = 'off';
-}
-// One publishing action at a time: a double tap must not publish and roll back at once.
-let busy = false;
-const guard = action => async () => {
-  if (busy) return;
-  busy = true;
-  try { await action(); } catch (e) { status(e.message); } finally { busy = false; }
-};
-const later = () => (target ? ' يظهر للطلاب خلال دقائق.' : '');
-async function versions() {
-  $('versions').replaceChildren(...(await publisher.history()).map(v => {
-    const b = el('button', { type: 'button', textContent: `رجوع للنسخة ${v.label}` });
-    b.onclick = guard(async () => {
-      await publisher.restore(v.id);
-      // The draft no longer matches what is live, so the next publish will ask.
-      status('نُشرت النسخة القديمة من جديد.' + later());
-      await versions();
-    });
-    return b;
-  }));
-}
-$('login').onclick = guard(async () => {
-  await publisher.signIn($('password').value);
-  $('password').value = '';
-  $('publish').disabled = false;
-  status('تم الدخول');
-  await versions();
-});
-// What a student would miss, said before it goes live.
-function problems() {
-  const found = [];
-  const unverified = g.edges.filter(e => !e.verified).length;
-  if (!g.demo && unverified) found.push(`${unverified} مقطع غير مؤكد لن يظهر للطلاب.`);
-  const mute = g.nodes.filter(n => n.qr && hasLocal(n) && n.face == null).map(n => n.nameAr);
-  if (mute.length) found.push(`ملصقات بلا اتجاه (لن يظهر السهم عندها): ${mute.join('، ')}.`);
-  return found;
-}
-$('publish').onclick = guard(async () => {
-  const live = JSON.stringify(await publisher.load());
-  const found = problems();
-  if (live !== basis) found.unshift('الخريطة المنشورة تغيّرت أو لم تُحمَّل في هذه المسودة. النشر سيستبدلها.');
-  if (found.length && !confirm(`${found.join('\n')}\n\nنشر رغم ذلك؟`)) return status('لم يُنشر.');
-  const sent = structuredClone(g); // edits made while uploading are not part of this publish
-  await publisher.publish(sent);
-  remember(sent);
-  status('تم النشر.' + later());
-  await versions();
-});
-$('pull').onclick = guard(async () => {
-  const live = await publisher.load();
-  replace(live);
-  remember(live);
-  status('حُمّلت الخريطة المنشورة. التراجع يعيد مسودتك.');
-});
-
-$('base').value = localStorage.getItem('uotnav.base') || new URL('index.html', location.href).href;
-// The neighbour closest to the facing direction, so whoever mounts the sign needs no degrees.
-function facingName(n) {
-  const near = g.edges.filter(e => e.a === n.id || e.b === n.id).map(e => node(e.a === n.id ? e.b : e.a)).filter(o => sameFrame(n, o))
-    .map(o => ({ o, off: Math.abs(norm(measure(n, o).bearing - n.face)) })).sort((x, y) => x.off - y.off)[0];
-  if (!near) return `${n.face}°`;
-  return near.off < 45 ? near.o.nameAr : near.off > 135 ? `عكس ${near.o.nameAr}` : `${n.face}° على المخطط`;
-}
-$('makeQr').onclick = () => {
-  let base;
-  try { base = new URL($('base').value); } catch { return status('اكتب عنواناً صحيحاً.'); }
-  localStorage.setItem('uotnav.base', base.href);
-  if (base.protocol !== 'https:') status('تنبيه: العنوان ليس HTTPS. لن تعمل الكاميرا على هواتف الطلاب.');
-  $('sheets').replaceChildren(...g.nodes.filter(n => n.qr).map(n => {
-    const url = new URL(base);
-    url.searchParams.set('at', n.id);
-    const qr = qrcode(0, 'M');
-    qr.addData(url.href);
-    qr.make();
-    const sheet = el('div', { className: 'sheet' });
-    sheet.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 16, scalable: true }); // library output of an app-built URL
-    sheet.prepend(el('h2', {}, n.nameAr), el('p', { dir: 'ltr' }, n.nameEn));
-    if (hasLocal(n) && n.face != null) sheet.append(el('p', { className: 'mount' }, `للتعليق: من يقرأ الملصق يكون وجهه باتجاه ${facingName(n)}.`));
-    sheet.dataset.url = url.href;
-    return sheet;
-  }));
-};
-$('print').onclick = () => print();
-
+await setupPublishing({ getGraph, replace, status, getBasis: () => basis, remember });
+setupQr({ getGraph, node, status });
 render();
-const geo = g.nodes.filter(hasGeo);
-if (geo.length) map.fitBounds(geo.map(n => [n.lat, n.lon]), { maxZoom: 18 });
+outdoor.fit(g);
