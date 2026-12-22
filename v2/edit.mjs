@@ -1,5 +1,6 @@
-import { emptyGraph, hasGeo, hasLocal, measure, norm, validate } from './graph.mjs';
+import { emptyGraph, hasGeo, hasLocal, measure, norm, sameFrame, validate } from './graph.mjs';
 import { $, drawMap, el } from './ui.mjs';
+import { moveToArea } from './places.mjs';
 import { githubPublisher, pagesTarget, serverPublisher } from './publish.mjs';
 
 const KEY = 'uotnav.draft';
@@ -57,7 +58,7 @@ const connect = (graph, a, b) => {
   graph.edges.push({ a, b, verified: false });
   // Without a facing a sign cannot set the arrow. Default: the student walks toward it, on the wall ahead.
   const from = node(a, graph), to = node(b, graph);
-  if (hasLocal(from) && hasLocal(to)) {
+  if (sameFrame(from, to)) {
     const bearing = Math.round(measure(from, to).bearing);
     from.face ??= bearing;
     to.face ??= bearing;
@@ -65,13 +66,15 @@ const connect = (graph, a, b) => {
 };
 
 // A new point hangs off the selected one when they share a frame.
-function addNode(position) {
+function addNode(position, building) {
   let id;
   const ok = change(d => {
     id = newId();
     const from = node(selected, d);
-    d.nodes.push({ id, nameAr: `نقطة ${d.nodes.length + 1}`, nameEn: `Point ${d.nodes.length + 1}`, ...position });
-    if (from && (hasLocal(position) ? hasLocal(from) : hasGeo(from))) connect(d, selected, id);
+    // An indoor point belongs to its neighbour's building; an outdoor one is campus until told otherwise.
+    const area = hasLocal(position) ? building : undefined;
+    d.nodes.push({ id, nameAr: `نقطة ${d.nodes.length + 1}`, nameEn: `Point ${d.nodes.length + 1}`, area, ...position });
+    if (from && (hasLocal(position) ? hasLocal(from) && from.area === area : hasGeo(from))) connect(d, selected, id);
   });
   if (ok) { selected = id; render(); }
 }
@@ -102,6 +105,8 @@ $('locate').onclick = () => position(p => map.setView([p.coords.latitude, p.coor
 
 // Floor plan: two scale taps, then the door, then the corridor. x/y are metres from the door.
 let image = null, scale = [], anchor = null;
+// Read from the point itself: it can be moved to another building, or the move undone.
+const planArea = () => node(anchor?.id)?.area;
 const pixelsPerMetre = () => (scale.length === 2 && Number($('metres').value) > 0 ? Math.hypot(scale[1].x - scale[0].x, scale[1].y - scale[0].y) / Number($('metres').value) : 0);
 const toPixel = n => ({ x: anchor.px + (n.x - anchor.x) * pixelsPerMetre(), y: anchor.py - (n.y - anchor.y) * pixelsPerMetre() });
 
@@ -119,11 +124,11 @@ function drawPlan() {
     ctx.strokeStyle = 'blue';
     for (const e of g.edges) {
       const a = node(e.a), b = node(e.b);
-      if (!hasLocal(a) || !hasLocal(b)) continue;
+      if (!sameFrame(a, b) || a.area !== planArea()) continue;
       const [p, q] = [toPixel(a), toPixel(b)];
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
     }
-    g.nodes.filter(hasLocal).forEach(n => dot(toPixel(n), n.id === selected ? 'orange' : 'blue'));
+    g.nodes.filter(n => hasLocal(n) && n.area === planArea()).forEach(n => dot(toPixel(n), n.id === selected ? 'orange' : 'blue'));
   }
   $('planStatus').textContent = scale.length < 2 ? `اضغط نقطتي المقياس (${scale.length}/2)` : !pixelsPerMetre() ? 'اكتب المسافة بين نقطتي المقياس' : !anchor ? 'حدد باب المكتبة (أو نقطة داخلية) ثم اضغط موقعها على المخطط' : 'اضغط لإضافة نقطة';
 }
@@ -145,15 +150,37 @@ $('plan').onclick = ev => {
     // Tie the drawing to a point that already exists, normally the door.
     if (!chosen) return status('حدد نقطة من القائمة أولاً.');
     const local = hasLocal(chosen) ? { x: chosen.x, y: chosen.y } : { x: 0, y: 0 };
-    anchor = { px: p.x, py: p.y, ...local };
+    anchor = { px: p.x, py: p.y, ...local, id: chosen.id };
     if (!hasLocal(chosen)) change(d => Object.assign(node(selected, d), local, { floor: 'G' }));
     return drawPlan();
   }
-  const hit = g.nodes.filter(hasLocal).find(n => Math.hypot(toPixel(n).x - p.x, toPixel(n).y - p.y) < Math.max($('plan').width, image.naturalHeight) / 40);
+  const hit = g.nodes.filter(n => hasLocal(n) && n.area === planArea()).find(n => Math.hypot(toPixel(n).x - p.x, toPixel(n).y - p.y) < Math.max($('plan').width, image.naturalHeight) / 40);
   if (hit) return pick(hit.id);
   const metres = v => Math.round(v * 10) / 10;
-  addNode({ x: metres(anchor.x + (p.x - anchor.px) / ppm), y: metres(anchor.y - (p.y - anchor.py) / ppm), floor: 'G', qr: true });
+  addNode({ x: metres(anchor.x + (p.x - anchor.px) / ppm), y: metres(anchor.y - (p.y - anchor.py) / ppm), floor: 'G', qr: true }, planArea());
 };
+
+// Which building a point belongs to. Area ids are permanent, like node ids.
+function areaPicker(n) {
+  const move = id => change(d => moveToArea(d, n.id, id || undefined));
+  const options = [{ id: '', nameAr: 'خارج المباني (الحرم)' }, ...(g.areas ?? [])].map(a => {
+    const input = el('input', { type: 'radio', name: 'area', value: a.id, checked: (n.area ?? '') === a.id });
+    input.onchange = () => move(a.id);
+    return el('label', {}, input, a.nameAr);
+  });
+  const add = el('button', { type: 'button', textContent: 'مبنى أو مجموعة جديدة' });
+  add.onclick = () => {
+    const nameAr = prompt('اسم المبنى بالعربية (مثلاً: كلية الهندسة)')?.trim();
+    const nameEn = nameAr && prompt('الاسم بالإنكليزية')?.trim();
+    if (!nameEn) return;
+    change(d => {
+      const id = `a${newId()}`;
+      (d.areas ??= []).push({ id, nameAr, nameEn });
+      moveToArea(d, n.id, id);
+    });
+  };
+  return el('fieldset', {}, el('legend', {}, 'المبنى'), el('div', { className: 'pick' }, ...options), add);
+}
 
 function drawSelected() {
   const n = node(selected);
@@ -173,7 +200,7 @@ function drawSelected() {
   face.onchange = () => set('face', face.value === '' ? null : Number(face.value));
   // Facing is offered as "toward a neighbour", which is easier than degrees.
   const neighbours = g.edges.filter(e => e.a === n.id || e.b === n.id).map(e => ({ e, other: node(e.a === n.id ? e.b : e.a) }));
-  const toward = neighbours.filter(({ other }) => hasLocal(n) && hasLocal(other)).map(({ other }) => {
+  const toward = neighbours.filter(({ other }) => sameFrame(n, other)).map(({ other }) => {
     const b = el('button', { type: 'button', textContent: `الطالب يواجه: ${other.nameAr}` });
     b.onclick = () => set('face', Math.round(measure(n, other).bearing));
     return b;
@@ -195,7 +222,7 @@ function drawSelected() {
     if (change(d => { d.nodes = d.nodes.filter(x => x.id !== n.id); d.edges = d.edges.filter(e => e.a !== n.id && e.b !== n.id); })) { selected = near; render(); }
   };
   $('selected').replaceChildren(el('h2', {}, 'النقطة المحددة'), text('الاسم بالعربية', 'nameAr'), text('الاسم بالإنكليزية', 'nameEn'),
-    flag('مكان يختاره الطالب (بداية أو وجهة)', 'place'), flag('لها ملصق QR', 'qr'),
+    areaPicker(n), flag('مكان يختاره الطالب (بداية أو وجهة)', 'place'), flag('لها ملصق QR', 'qr'),
     el('label', {}, 'اتجاه وجه الطالب مقابل الملصق (درجة على المخطط)', face), el('div', { className: 'row' }, ...toward), ...edges, remove);
 }
 
@@ -217,7 +244,7 @@ function render() {
   $('link').setAttribute('aria-pressed', String(linking));
   drawSelected();
   drawPlan();
-  drawMap($('localMap'), g, { indoor: true, here: selected });
+  drawMap($('localMap'), g, { indoor: true, area: node(selected)?.area, here: selected });
 }
 
 function tab(indoor) {
@@ -316,7 +343,7 @@ $('pull').onclick = guard(async () => {
 $('base').value = localStorage.getItem('uotnav.base') || new URL('index.html', location.href).href;
 // The neighbour closest to the facing direction, so whoever mounts the sign needs no degrees.
 function facingName(n) {
-  const near = g.edges.filter(e => e.a === n.id || e.b === n.id).map(e => node(e.a === n.id ? e.b : e.a)).filter(hasLocal)
+  const near = g.edges.filter(e => e.a === n.id || e.b === n.id).map(e => node(e.a === n.id ? e.b : e.a)).filter(o => sameFrame(n, o))
     .map(o => ({ o, off: Math.abs(norm(measure(n, o).bearing - n.face)) })).sort((x, y) => x.off - y.off)[0];
   if (!near) return `${n.face}°`;
   return near.off < 45 ? near.o.nameAr : near.off > 135 ? `عكس ${near.o.nameAr}` : `${n.face}° على المخطط`;

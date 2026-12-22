@@ -21,8 +21,8 @@
 
 <main id="home">
   <div class="intro"><img class="mascot" src="mascot.png" alt="" width="80" height="80"><p data-t="intro"></p></div>
-  <fieldset><legend data-t="from"></legend><div id="from" class="pick"></div></fieldset>
-  <fieldset><legend data-t="to"></legend><div id="to" class="pick"></div></fieldset>
+  <fieldset><legend data-t="from"></legend><div id="fromArea" class="areas"></div><div id="from" class="pick"></div></fieldset>
+  <fieldset><legend data-t="to"></legend><div id="toArea" class="areas"></div><div id="to" class="pick"></div></fieldset>
   <label id="stepFreeRow" hidden><input id="stepFree" type="checkbox"><span data-t="stepFree"></span></label>
   <div class="row"><button id="start" class="primary" type="button" data-t="start"></button></div>
   <p id="homeStatus" role="status"></p>
@@ -47,6 +47,7 @@
     <button id="voice" type="button" aria-pressed="false" data-t="voice"></button>
     <button id="stop" type="button" data-t="stop"></button>
   </div>
+  <fieldset id="inside" hidden><legend data-t="inside"></legend><div id="insideList" class="pick"></div></fieldset>
   <svg id="map" class="map" role="img" aria-label="Map"></svg>
 </main>
 

@@ -3,6 +3,7 @@ import { leg, start, step, view } from './guide.mjs';
 import { createCompass } from './compass.mjs';
 import { saveForOffline } from './offline.mjs';
 import { readSign } from './signs.mjs';
+import { insidePlaces, placeGroups } from './places.mjs';
 import { STRINGS as T } from './strings.mjs';
 import { createVoice } from './voice.mjs';
 import { $, drawMap, el, setText } from './ui.mjs';
@@ -21,8 +22,27 @@ const chosen = group => document.querySelector(`input[name=${group}]:checked`)?.
 
 function choices(group, options, wanted) {
   const keep = chosen(group) ?? wanted;
-  $(group).replaceChildren(...options.map(([value, text], i) => el('label', {},
-    el('input', { type: 'radio', name: group, value, checked: keep ? value === keep : i === 0 }), text)));
+  const checked = options.some(([value]) => value === keep) ? keep : options[0]?.[0];
+  $(group).replaceChildren(...options.map(([value, text]) => el('label', {},
+    el('input', { type: 'radio', name: group, value, checked: value === checked }), text)));
+}
+
+// First the area (building), then a place in it. With a single area its name is just a heading.
+function picker(group, groups, wanted, extra = []) {
+  const holding = groups.find(x => x.places.some(n => n.id === wanted)) ?? groups[0];
+  const areaGroup = `${group}Area`;
+  if (groups.length > 1) choices(areaGroup, groups.map(x => [x.area.id, name(x.area)]), holding.area.id);
+  else $(areaGroup).replaceChildren(el('p', {}, holding ? name(holding.area) : ''));
+  const area = groups.find(x => x.area.id === chosen(areaGroup)) ?? holding;
+  choices(group, [...(area?.places ?? []).map(n => [n.id, name(n)]), ...extra], wanted);
+}
+
+// A scanned sign that is not a listed place is still a start, shown with its own area.
+function withStart(groups, sign) {
+  const own = groups.find(x => x.area.id === (sign.area ?? ''));
+  if (own) return groups.map(x => (x === own ? { area: x.area, places: [sign, ...x.places] } : x));
+  const area = g.areas?.find(a => a.id === sign.area) ?? { id: '', nameAr: sign.nameAr, nameEn: sign.nameEn };
+  return [{ area, places: [sign] }, ...groups];
 }
 
 function paint() {
@@ -34,13 +54,13 @@ function paint() {
   if (!g) return;
   $('banner').hidden = !(draft || g.demo);
   setText('banner', draft ? t('draft') : g.demo ? t('demo') : '');
-  const places = g.nodes.filter(n => n.place);
+  const groups = placeGroups(g);
   const sign = g.nodes.find(n => n.id === params.get('at'));
-  const starts = sign && !sign.place ? [sign, ...places] : places;
-  choices('from', [...starts.map(n => [n.id, name(n)]), ...(g.nodes.some(hasGeo) ? [['gps', t('gps')]] : [])], sign?.id);
-  choices('to', [...places].reverse().map(n => [n.id, name(n)]));
+  picker('from', sign && !sign.place ? withStart(groups, sign) : groups, sign?.id, g.nodes.some(hasGeo) ? [['gps', t('gps')]] : []);
+  // Destinations list the far rooms first: they are what visitors come for.
+  picker('to', groups.map(x => ({ area: x.area, places: [...x.places].reverse() })), params.get('to'));
   $('stepFreeRow').hidden = !g.edges.some(e => e.stairs);
-  if (state) render();
+  if (state) { $('inside').dataset.door = ''; render(); }
   showOffline();
 }
 
@@ -82,6 +102,22 @@ function update() {
   $('warn').hidden = !warning;
   setText('warn', warning);
   $('facing').hidden = v.arrived || v.mode !== 'indoor' || !stream;
+  offerInside(v.arrived ? v.node.id : null);
+}
+
+// Arrived at a building's door: a second, indoor walk can start from here.
+function offerInside(doorId) {
+  if ($('inside').dataset.door === (doorId ?? '')) return;
+  $('inside').dataset.door = doorId ?? '';
+  const places = doorId ? insidePlaces(g, doorId).filter(n => shortestPath(g, doorId, n.id, state.options)) : [];
+  $('inside').hidden = !places.length;
+  $('insideList').replaceChildren(...places.map(n => el('button', { type: 'button', textContent: name(n), onclick: () => goInside(doorId, n.id) })));
+}
+
+function goInside(door, to) {
+  state = start(g, door, to, { ...state.options, join: false });
+  voice.reset();
+  render();
 }
 
 function announce(v) {
@@ -94,7 +130,7 @@ const showOffline = () => setText('offline', t(offline));
 function render() {
   const at = g.nodes.find(n => n.id === state.path[state.i]);
   const indoor = !state.joining && (leg(state) ? leg(state).mode === 'indoor' : hasLocal(at));
-  drawMap($('map'), g, { indoor, path: state.path, here: at.id, goal: state.to, pos });
+  drawMap($('map'), g, { indoor, area: at.area, path: state.path, here: at.id, goal: state.to, pos });
   update();
 }
 
@@ -157,6 +193,8 @@ async function begin() {
   $('home').hidden = true;
   $('guide').hidden = false;
   $('view').hidden = false;
+  $('inside').dataset.door = '';
+  $('inside').hidden = true; // buttons from the previous walk must not survive
   render();
   compass.listen();
   if (state.path.some(id => hasGeo(g.nodes.find(n => n.id === id)))) {
@@ -208,6 +246,7 @@ async function load() {
   return (api?.ok ? api : await fetch('graph.json', { cache: 'no-cache' })).json();
 }
 
+for (const id of ['fromArea', 'toArea']) $(id).onchange = paint;
 $('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.setItem('uotnav.lang', lang); paint(); };
 $('start').onclick = async () => {
   $('start').disabled = true; // a second tap while GPS is searching would start two walks
