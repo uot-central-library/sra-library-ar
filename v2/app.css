@@ -72,3 +72,12 @@ svg.map circle.goal { fill: var(--ink); }
   body { background: var(--ink); }
   .sheet { break-after: page; }
 }
+
+/* Search the destination graph without altering the existing area/place pickers. */
+#destinationSearch { margin-bottom: var(--gap); }
+#destinationSearch::placeholder { color: var(--muted); opacity: 1; }
+#destinationSearchStatus { margin: 0 0 var(--gap); }
+.destination-results { display: grid; gap: calc(var(--gap) / 2); margin: 0 0 var(--gap); padding: 0; list-style: none; }
+.destination-results button { width: 100%; text-align: start; overflow-wrap: anywhere; }
+.destination-results strong, .destination-results span { display: block; }
+.destination-results strong { font-weight: 600; }

@@ -7,6 +7,7 @@ import { readSign } from './signs.mjs';
 import { insidePlaces, placeGroups } from './places.mjs';
 import { STRINGS as T } from './strings.mjs';
 import { createVoice } from './voice.mjs';
+import { createDestinationSearch } from './place-search.mjs';
 import { $, drawMap, el, setText } from './ui.mjs';
 
 const params = new URLSearchParams(location.search);
@@ -47,12 +48,30 @@ function withStart(groups, sign) {
   return [{ area, places: [sign] }, ...groups];
 }
 
+function destinationGroups() {
+  return placeGroups(g).map(x => ({ area:x.area, places:[...x.places].reverse() }));
+}
+function chooseDestination(id) {
+  const groups=destinationGroups();
+  if (!groups.some(x=>x.places.some(n=>n.id===id))) return false;
+  // Reset only the destination radios so the requested building wins over the old selection.
+  $('toArea').replaceChildren();
+  $('to').replaceChildren();
+  picker('to',groups,id);
+  document.querySelector('input[name=to]:checked')?.focus();
+  return chosen('to')===id;
+}
+const destinationSearch = createDestinationSearch({
+  getGraph:()=>g, getLanguage:()=>lang, t, choose:chooseDestination
+});
+
 function paint() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.title = t('title');
   $('lang').textContent = lang === 'ar' ? 'English' : 'العربية';
   for (const e of document.querySelectorAll('[data-t]')) e.textContent = t(e.dataset.t);
+  destinationSearch.refresh();
   if (!g) return;
   $('banner').hidden = !(draft || g.demo);
   setText('banner', draft ? t('draft') : g.demo ? t('demo') : '');
@@ -61,7 +80,7 @@ function paint() {
   if (params.has('at') && !sign) setText('homeStatus', t('goneSign'));
   picker('from', sign && !sign.place ? withStart(groups, sign) : groups, sign?.id, g.nodes.some(hasGeo) ? [['gps', t('gps')]] : []);
   // Destinations list the far rooms first: they are what visitors come for.
-  picker('to', groups.map(x => ({ area: x.area, places: [...x.places].reverse() })), params.get('to'));
+  picker('to', destinationGroups(), params.get('to'));
   $('stepFreeRow').hidden = !g.edges.some(e => e.stairs);
   setText('where', whereText());
   if (state) { $('inside').dataset.door = ''; render(); }

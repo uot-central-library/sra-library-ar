@@ -141,6 +141,11 @@ $('export').onclick = () => {
 function replace(next) {
   if (change(d => { Object.assign(d, next); })) { selected = g.nodes.at(-1)?.id ?? null; render(); }
 }
+// Starting the real map: clear the demo in one step. Undo brings it back.
+$('fresh').onclick = () => {
+  if (!confirm('مسح كل النقاط والمقاطع والبدء بخريطة فارغة؟ تقدر ترجعها بزر تراجع.')) return;
+  if (change(d => { d.nodes = []; d.edges = []; delete d.areas; delete d.demo; })) { selected = null; linking = false; render(); }
+};
 $('import').onchange = async ev => {
   if (!ev.target.files[0]) return;
   try { replace(read(await ev.target.files[0].text())); } catch (e) { status('ملف غير صالح: ' + e.message); }

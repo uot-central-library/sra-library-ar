@@ -25,7 +25,13 @@
   <div class="row"><button id="scanSign" type="button" aria-pressed="false" data-t="scanSign" disabled></button></div>
   <video id="scanView" playsinline muted hidden></video>
   <fieldset><legend data-t="from"></legend><div id="fromArea" class="areas"></div><div id="from" class="pick"></div></fieldset>
-  <fieldset><legend data-t="to"></legend><div id="toArea" class="areas"></div><div id="to" class="pick"></div></fieldset>
+  <fieldset><legend data-t="to"></legend>
+    <label for="destinationSearch" data-t="searchLabel"></label>
+    <input id="destinationSearch" type="search" dir="auto" maxlength="120" autocomplete="off" aria-controls="destinationResults" aria-describedby="destinationSearchStatus" disabled>
+    <p id="destinationSearchStatus" class="small" role="status"></p>
+    <ul id="destinationResults" class="destination-results" hidden></ul>
+    <div id="toArea" class="areas"></div><div id="to" class="pick"></div>
+  </fieldset>
   <label id="stepFreeRow" hidden><input id="stepFree" type="checkbox"><span data-t="stepFree"></span></label>
   <div class="row"><button id="start" class="primary" type="button" data-t="start"></button></div>
   <p id="homeStatus" role="status"></p>
