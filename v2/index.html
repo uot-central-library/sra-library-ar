@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#0b1f3a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:">
 <title>دليل المكتبة المركزية</title>
@@ -12,14 +13,14 @@
 <body>
 <header>
   <img src="uot-logo.png" alt="الجامعة التكنولوجية" width="40" height="40">
-  <h1 data-t="title"></h1>
+  <h1><span data-t="title"></span><small data-t="org"></small></h1>
   <img src="library-logo.png" alt="المكتبة المركزية" width="40" height="40">
   <button id="lang" type="button"></button>
 </header>
 <p id="banner" class="banner" role="status" hidden></p>
 
 <main id="home">
-  <img class="mascot" src="mascot.png" alt="">
+  <div class="intro"><img class="mascot" src="mascot.png" alt="" width="80" height="80"><p data-t="intro"></p></div>
   <fieldset><legend data-t="from"></legend><div id="from" class="pick"></div></fieldset>
   <fieldset><legend data-t="to"></legend><div id="to" class="pick"></div></fieldset>
   <label id="stepFreeRow" hidden><input id="stepFree" type="checkbox"><span data-t="stepFree"></span></label>

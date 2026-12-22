@@ -1,7 +1,7 @@
 // The whole visitor app is downloaded on the first visit, so guidance keeps working when the internet drops.
 // The name carries a hash of FILES (a unit test enforces it): a new release downloads as one complete set.
-const CACHE = 'uotnav-68fbf7cd';
-const FILES = ['./', 'index.html', 'app.css', 'app.mjs', 'graph.mjs', 'guide.mjs', 'ui.mjs', 'graph.json', 'manifest.webmanifest', 'vendor/jsQR.js', 'uot-logo.png', 'library-logo.png', 'mascot.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'uotnav-25eb7a4d';
+const FILES = ['./', 'index.html', 'app.css', 'app.mjs', 'compass.mjs', 'graph.mjs', 'guide.mjs', 'offline.mjs', 'signs.mjs', 'strings.mjs', 'ui.mjs', 'voice.mjs', 'graph.json', 'manifest.webmanifest', 'vendor/jsQR.js', 'fonts/plex-arabic-300.woff2', 'fonts/plex-arabic-600.woff2', 'fonts/plex-latin-300.woff2', 'fonts/plex-latin-600.woff2', 'uot-logo.png', 'library-logo.png', 'mascot.png', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 const WAIT_MS = 3000;
 
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE)

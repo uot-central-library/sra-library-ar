@@ -1,42 +1,19 @@
 import { hasGeo, hasLocal, measure, norm, shortestPath, validate } from './graph.mjs';
-import { cameraHeading, leg, parseSign, start, step, view } from './guide.mjs';
+import { leg, start, step, view } from './guide.mjs';
+import { createCompass } from './compass.mjs';
+import { saveForOffline } from './offline.mjs';
+import { readSign } from './signs.mjs';
+import { STRINGS as T } from './strings.mjs';
+import { createVoice } from './voice.mjs';
 import { $, drawMap, el, setText } from './ui.mjs';
-
-const T = {
-  ar: {
-    voice: 'الصوت', stepFree: 'بدون درج', minutes: n => `حوالي ${n} دقيقة.`,
-    saving: 'جارٍ حفظ الدليل على هاتفك...', saved: 'محفوظ على هاتفك: يعمل الإرشاد بدون إنترنت.', unsaved: 'لم يُحفظ للعمل بدون إنترنت على هذا المتصفح.',
-    title: 'دليل المكتبة المركزية', from: 'من أين تبدأ', to: 'إلى أين', start: 'ابدأ', reached: 'وصلت للنقطة',
-    facing: 'أنا مقابل الملصق', stop: 'إنهاء', editor: 'محرر الخريطة (للإدارة)', gps: 'موقعي الحالي (GPS، خارج المبنى)',
-    privacy: 'صورة الكاميرا وموقعك تبقى على هاتفك ولا تُرسل.',
-    straight: 'امشِ للأمام', right: 'انعطف يميناً', left: 'انعطف يساراً', back: 'استدر للخلف', arrived: 'وصلت',
-    detail: (m, to, all) => `${m} م إلى: ${to}. المتبقي ${all} م.`,
-    wrong: 'الاتجاه خطأ. استدر حتى يشير السهم للأمام.', off: 'ابتعدت عن المسار.', noCompass: 'تتبع الاتجاه غير متاح. اتبع الخريطة.',
-    noCam: 'الكاميرا غير متاحة. اتبع الخريطة والنص.', sign: 'قف مقابل ملصق QR واضغط "أنا مقابل الملصق".',
-    weak: 'بانتظار إشارة GPS أدق.', demo: 'بيانات تجريبية غير مقاسة.', draft: 'مسودة غير منشورة.',
-    noRoute: 'لا يوجد مسار مؤكد بين هاتين النقطتين.', far: m => `أنت على بعد ${m} م من أقرب مسار. اذهب إلى باب الجامعة أو اختر نقطة بداية.`, locating: 'جارٍ تحديد موقعك...', noLocation: 'تعذر تحديد موقعك. اختر نقطة البداية.', loadError: 'تعذر تحميل الخريطة.',
-  },
-  en: {
-    voice: 'Voice', stepFree: 'Avoid stairs', minutes: n => `About ${n} min.`,
-    saving: 'Saving the guide to your phone...', saved: 'Saved on your phone: guidance works without internet.', unsaved: 'Not saved for offline use in this browser.',
-    title: 'Central Library Guide', from: 'Start from', to: 'Go to', start: 'Start', reached: 'I reached it',
-    facing: 'I am facing the sign', stop: 'End', editor: 'Map editor (staff)', gps: 'My location (GPS, outdoors)',
-    privacy: 'Camera images and location stay on your phone.',
-    straight: 'Go straight', right: 'Turn right', left: 'Turn left', back: 'Turn around', arrived: 'You have arrived',
-    detail: (m, to, all) => `${m} m to: ${to}. ${all} m left.`,
-    wrong: 'Wrong direction. Turn until the arrow points ahead.', off: 'You left the route.', noCompass: 'No direction tracking. Follow the map.',
-    noCam: 'Camera unavailable. Follow the map and text.', sign: 'Face a QR sign and press "I am facing the sign".',
-    weak: 'Waiting for a better GPS signal.', demo: 'Demo data, not measured.', draft: 'Unpublished draft.',
-    noRoute: 'No verified route between these points.', far: m => `You are ${m} m from the nearest path. Go to the university gate or choose a start point.`, locating: 'Finding your location...', noLocation: 'Could not find you. Choose a start point.', loadError: 'Could not load the map.',
-  },
-};
 
 const params = new URLSearchParams(location.search);
 const draft = params.get('draft') === '1';
 let lang = localStorage.getItem('uotnav.lang') || (navigator.language.startsWith('en') ? 'en' : 'ar');
 let g, state = null, pos = null, stream = null, watch = null, timers = [], wakeLock = null, session = 0;
-let lastSign = null, missed = 0, voiceOn = false, spoken = '', spokenTurn = null;
-let yaw = null, compass = null, compassSeen = 0, yawSeen = 0, offset = null, northOffset = null, wrongSince = 0;
+let lastSign = null, missed = 0, wrongSince = 0, offline = 'saving';
+const compass = createCompass(() => update());
+const voice = createVoice();
 
 const t = k => T[lang][k];
 const name = n => n[lang === 'ar' ? 'nameAr' : 'nameEn'];
@@ -67,33 +44,10 @@ function paint() {
   showOffline();
 }
 
-// Outdoors the compass gives a true bearing. Indoors only the relative yaw is trusted, reset at each sign.
-function heading() {
-  // Each source expires on its own: a silent compass must not live on the gyroscope's events.
-  if (state.joining || leg(state)?.mode === 'outdoor') return Date.now() - compassSeen > 3000 ? null : compass;
-  return Date.now() - yawSeen > 3000 || yaw === null || offset === null ? null : norm(yaw + offset);
-}
+const heading = () => (state.joining || leg(state)?.mode === 'outdoor' ? compass.outdoors() : compass.indoors());
 
 function calibrate() {
-  const node = g.nodes.find(n => n.id === state.path[state.i]);
-  if (yaw !== null && node.face != null) offset = node.face - yaw;
-  update();
-}
-
-function onMotion(e) {
-  const h = cameraHeading(e.alpha, e.beta, e.gamma);
-  if (h === null) return;
-  const now = Date.now();
-  if (Number.isFinite(e.webkitCompassHeading)) { // iOS: relative alpha plus a compass reading
-    if (Math.abs(e.beta) < 60) northOffset = e.webkitCompassHeading - h;
-    compass = norm(northOffset === null ? e.webkitCompassHeading : h + northOffset);
-    compassSeen = now;
-  } else if (e.absolute) {
-    compass = h;
-    compassSeen = now;
-  }
-  // Android sends both streams with different zeros: stick to the relative one for the gyroscope.
-  if (e.type === 'deviceorientation') { yaw = h; yawSeen = now; }
+  compass.align(g.nodes.find(n => n.id === state.path[state.i]).face);
   update();
 }
 
@@ -119,7 +73,7 @@ function update() {
     else if (v.mode === 'outdoor' && !(pos?.accuracy <= 30)) warning = t('weak');
     else if (v.offRoute) warning = t('off');
     else if (!stream) warning = t('noCam');
-    else if (v.mode === 'indoor' && offset === null) warning = t('sign');
+    else if (v.mode === 'indoor' && !compass.calibrated()) warning = t('sign');
     else if (v.delta === null) warning = t('noCompass');
   }
   // A buzz once when the walker turns the wrong way, then spoken guidance when the step changes.
@@ -130,39 +84,12 @@ function update() {
   $('facing').hidden = v.arrived || v.mode !== 'indoor' || !stream;
 }
 
-// Spoken only when the step changes, using the phone's own voices (no network).
 function announce(v) {
-  const key = v.arrived ? 'arrived' : `${v.to.id} ${state.i}`;
-  // Say it again once if the first heading reading changes the direction already spoken.
-  const corrected = key === spoken && spokenTurn !== null && v.delta != null && v.turn !== spokenTurn.turn && spokenTurn.blind;
-  if (!voiceOn || (key === spoken && !corrected) || !globalThis.speechSynthesis) return;
-  spoken = key;
-  spokenTurn = { turn: v.turn, blind: v.delta == null };
-  say(v.arrived ? `${t('arrived')}. ${name(v.node)}` : `${t(v.turn)}. ${Math.round(v.distance)} ${lang === 'ar' ? 'متر إلى' : 'metres to'} ${name(v.to)}`);
-}
-function say(text) {
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = lang === 'ar' ? 'ar' : 'en';
-  speechSynthesis.speak(u);
+  const text = v.arrived ? `${t('arrived')}. ${name(v.node)}` : `${t(v.turn)}. ${Math.round(v.distance)} ${t('metresTo')} ${name(v.to)}`;
+  voice.announce({ key: v.arrived ? 'arrived' : `${v.to.id} ${state.i}`, turn: v.turn, blind: v.delta == null, text, lang });
 }
 
-let offline = 'saving';
 const showOffline = () => setText('offline', t(offline));
-async function keepOffline() {
-  if (!('serviceWorker' in navigator)) { offline = 'unsaved'; return showOffline(); }
-  try {
-    const registration = await navigator.serviceWorker.register('sw.js');
-    const failed = new Promise((_, reject) => {
-      const worker = registration.installing;
-      worker?.addEventListener('statechange', () => { if (worker.state === 'redundant' && !registration.active) reject(Error('install failed')); });
-    });
-    await Promise.race([navigator.serviceWorker.ready, failed]); // ready only after every file was stored
-    offline = 'saved';
-    navigator.storage?.persist?.();
-  } catch { offline = 'unsaved'; }
-  showOffline();
-}
 
 function render() {
   const at = g.nodes.find(n => n.id === state.path[state.i]);
@@ -181,29 +108,19 @@ function send(event) {
   return true;
 }
 
-const canvas = document.createElement('canvas');
 function scan() {
-  const v = $('video');
-  if (!stream || v.readyState < 2) return;
-  const scale = Math.min(1, 480 / v.videoWidth);
-  canvas.width = v.videoWidth * scale;
-  canvas.height = v.videoHeight * scale;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-  const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  const code = jsQR(image.data, image.width, image.height, { inversionAttempts: 'dontInvert' });
-  const id = code && parseSign(code.data);
-  if (!id || !g.nodes.some(n => n.id === id)) {
+  if (!stream) return;
+  const sign = readSign($('video'));
+  if (!sign || !g.nodes.some(n => n.id === sign.id)) {
     if (++missed >= 3) lastSign = null;
     return;
   }
   missed = 0;
   // A sign still in view must not drag the student back after "I reached it".
-  if (id !== lastSign) send({ type: 'at', node: id });
-  lastSign = id;
+  if (sign.id !== lastSign) send({ type: 'at', node: sign.id });
+  lastSign = sign.id;
   // Only a centred sign tells which way the phone is facing.
-  const { topLeftCorner: a, bottomRightCorner: b } = code.location;
-  if (state.path[state.i] === id && Math.abs((a.x + b.x) / 2 / image.width - 0.5) < 0.2) calibrate();
+  if (sign.centred && state.path[state.i] === sign.id) calibrate();
 }
 
 const locate = () => new Promise((resolve, reject) => navigator.geolocation.getCurrentPosition(
@@ -221,7 +138,7 @@ async function begin() {
   // No automatic calibration: only a sign in the camera or the student's own tap says which way they face.
   try { await globalThis.DeviceOrientationEvent?.requestPermission?.(); } catch { /* shown as no compass */ }
   const options = { allowUnverified: draft || g.demo, stepFree: $('stepFree').checked };
-  spoken = '';
+  voice.reset();
   if (from === 'gps') {
     setText('homeStatus', t('locating'));
     try { pos = await locate(); } catch { setText('homeStatus', t('noLocation')); return; }
@@ -240,8 +157,7 @@ async function begin() {
   $('home').hidden = true;
   $('guide').hidden = false;
   render();
-  addEventListener('deviceorientation', onMotion);
-  addEventListener('deviceorientationabsolute', onMotion);
+  compass.listen();
   if (state.path.some(id => hasGeo(g.nodes.find(n => n.id === id)))) {
     watch = navigator.geolocation?.watchPosition(p => {
       pos = { lat: p.coords.latitude, lon: p.coords.longitude, accuracy: p.coords.accuracy };
@@ -273,11 +189,10 @@ function end() {
   wakeLock?.release();
   if (watch != null) navigator.geolocation.clearWatch(watch);
   timers.forEach(clearInterval);
-  removeEventListener('deviceorientation', onMotion);
-  removeEventListener('deviceorientationabsolute', onMotion);
-  stream = state = pos = yaw = compass = offset = northOffset = watch = wakeLock = lastSign = null;
+  compass.stop();
+  stream = state = pos = watch = wakeLock = lastSign = null;
   timers = [];
-  globalThis.speechSynthesis?.cancel();
+  voice.stop();
   $('guide').hidden = true;
   $('home').hidden = false;
 }
@@ -294,14 +209,14 @@ $('start').onclick = begin;
 $('reached').onclick = () => send({ type: 'reached' });
 $('facing').onclick = calibrate;
 $('voice').onclick = () => {
-  voiceOn = !voiceOn;
-  $('voice').setAttribute('aria-pressed', String(voiceOn));
-  spoken = '';
-  if (voiceOn) update(); else globalThis.speechSynthesis?.cancel(); // iOS needs the first sound from a tap
+  const on = voice.toggle();
+  $('voice').setAttribute('aria-pressed', String(on));
+  if (on) update(); // iOS needs the first sound from a tap
 };
 $('stop').onclick = end;
 
 paint();
 try { g = validate(await load()); paint(); }
 catch { $('banner').hidden = false; setText('banner', t('loadError')); $('start').disabled = true; }
-keepOffline();
+offline = await saveForOffline() ? 'saved' : 'unsaved';
+showOffline();
