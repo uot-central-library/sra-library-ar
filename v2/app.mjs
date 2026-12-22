@@ -66,6 +66,7 @@ const destinationSearch = createDestinationSearch({
 });
 
 function paint() {
+  const focused = document.activeElement;
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.title = t('title');
@@ -81,6 +82,12 @@ function paint() {
   picker('from', sign && !sign.place ? withStart(groups, sign) : groups, sign?.id, g.nodes.some(hasGeo) ? [['gps', t('gps')]] : []);
   // Destinations list the far rooms first: they are what visitors come for.
   picker('to', destinationGroups(), params.get('to'));
+  // Repainting the building/place radios must not discard the keyboard position.
+  if (focused?.matches('input[type=radio]') && !focused.isConnected) {
+    const replacement = [...document.querySelectorAll('input[type=radio]')]
+      .find(input => input.name === focused.name && input.value === focused.value);
+    replacement?.focus({preventScroll:true});
+  }
   $('stepFreeRow').hidden = !g.edges.some(e => e.stairs);
   setText('where', whereText());
   if (state) { $('inside').dataset.door = ''; render(); }
@@ -108,7 +115,9 @@ function update() {
   setText('target', name(v.arrived ? v.node : v.to));
   $('arrow').style.display = !stream || v.arrived || v.delta === null ? 'none' : '';
   if (v.delta != null) $('arrow').style.setProperty('--turn', `${v.delta}deg`);
+  const justArrived = v.arrived && !$('reached').disabled;
   $('reached').disabled = v.arrived;
+  if (justArrived) $('instruction').focus();
 
   let warning = '';
   if (!v.arrived) {
@@ -142,6 +151,7 @@ function goInside(door, to) {
   state = start(g, door, to, { ...state.options, join: false });
   voice.reset();
   render();
+  $('instruction').focus();
 }
 
 function announce(v) {
@@ -292,6 +302,7 @@ async function begin() {
   $('inside').dataset.door = '';
   $('inside').hidden = true; // buttons from the previous walk must not survive
   render();
+  $('instruction').focus();
   compass.listen();
   if (state.path.some(id => hasGeo(g.nodes.find(n => n.id === id)))) {
     watch = navigator.geolocation?.watchPosition(p => {
@@ -333,6 +344,7 @@ function end() {
   voice.stop();
   $('guide').hidden = true;
   $('home').hidden = false;
+  $('start').focus();
 }
 
 async function load() {
@@ -349,7 +361,10 @@ $('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.set
 $('start').onclick = async () => {
   // A second tap, or a scan, while GPS is searching would start two walks or leave the camera on.
   $('start').disabled = $('scanSign').disabled = true;
-  try { await begin(); } finally { $('start').disabled = $('scanSign').disabled = false; }
+  try { await begin(); } finally {
+    $('start').disabled = $('scanSign').disabled = false;
+    if (!$('home').hidden && document.activeElement === document.body) $('start').focus();
+  }
 };
 $('reached').onclick = () => send({ type: 'reached' });
 $('facing').onclick = calibrate;
