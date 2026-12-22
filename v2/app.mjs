@@ -4,6 +4,8 @@ import { $, drawMap, el, setText } from './ui.mjs';
 
 const T = {
   ar: {
+    voice: 'الصوت', stepFree: 'بدون درج', minutes: n => `حوالي ${n} دقيقة.`,
+    saving: 'جارٍ حفظ الدليل على هاتفك...', saved: 'محفوظ على هاتفك: يعمل الإرشاد بدون إنترنت.', unsaved: 'لم يُحفظ للعمل بدون إنترنت على هذا المتصفح.',
     title: 'دليل المكتبة المركزية', from: 'من أين تبدأ', to: 'إلى أين', start: 'ابدأ', reached: 'وصلت للنقطة',
     facing: 'أنا مقابل الملصق', stop: 'إنهاء', editor: 'محرر الخريطة (للإدارة)', gps: 'موقعي الحالي (GPS، خارج المبنى)',
     privacy: 'صورة الكاميرا وموقعك تبقى على هاتفك ولا تُرسل.',
@@ -15,6 +17,8 @@ const T = {
     noRoute: 'لا يوجد مسار مؤكد بين هاتين النقطتين.', far: m => `أنت على بعد ${m} م من أقرب مسار. اذهب إلى باب الجامعة أو اختر نقطة بداية.`, locating: 'جارٍ تحديد موقعك...', noLocation: 'تعذر تحديد موقعك. اختر نقطة البداية.', loadError: 'تعذر تحميل الخريطة.',
   },
   en: {
+    voice: 'Voice', stepFree: 'Avoid stairs', minutes: n => `About ${n} min.`,
+    saving: 'Saving the guide to your phone...', saved: 'Saved on your phone: guidance works without internet.', unsaved: 'Not saved for offline use in this browser.',
     title: 'Central Library Guide', from: 'Start from', to: 'Go to', start: 'Start', reached: 'I reached it',
     facing: 'I am facing the sign', stop: 'End', editor: 'Map editor (staff)', gps: 'My location (GPS, outdoors)',
     privacy: 'Camera images and location stay on your phone.',
@@ -31,7 +35,7 @@ const params = new URLSearchParams(location.search);
 const draft = params.get('draft') === '1';
 let lang = localStorage.getItem('uotnav.lang') || (navigator.language.startsWith('en') ? 'en' : 'ar');
 let g, state = null, pos = null, stream = null, watch = null, timers = [], wakeLock = null, session = 0;
-let lastSign = null, missed = 0;
+let lastSign = null, missed = 0, voiceOn = false, spoken = '', spokenTurn = null;
 let yaw = null, compass = null, compassSeen = 0, yawSeen = 0, offset = null, northOffset = null, wrongSince = 0;
 
 const t = k => T[lang][k];
@@ -58,7 +62,9 @@ function paint() {
   const starts = sign && !sign.place ? [sign, ...places] : places;
   choices('from', [...starts.map(n => [n.id, name(n)]), ...(g.nodes.some(hasGeo) ? [['gps', t('gps')]] : [])], sign?.id);
   choices('to', [...places].reverse().map(n => [n.id, name(n)]));
+  $('stepFreeRow').hidden = !g.edges.some(e => e.stairs);
   if (state) render();
+  showOffline();
 }
 
 // Outdoors the compass gives a true bearing. Indoors only the relative yaw is trusted, reset at each sign.
@@ -99,7 +105,8 @@ function update() {
     setText('detail', name(v.node));
   } else {
     setText('instruction', t(v.turn));
-    setText('detail', T[lang].detail(Math.round(v.distance), name(v.to), Math.round(v.remaining)));
+    // 72 m a minute: an easy indoor walking pace.
+    setText('detail', `${T[lang].detail(Math.round(v.distance), name(v.to), Math.round(v.remaining))} ${T[lang].minutes(Math.max(1, Math.round(v.remaining / 72)))}`);
   }
   $('arrow').style.display = !stream || v.arrived || v.delta === null ? 'none' : '';
   if (v.delta != null) $('arrow').style.setProperty('--turn', `${v.delta}deg`);
@@ -115,9 +122,46 @@ function update() {
     else if (v.mode === 'indoor' && offset === null) warning = t('sign');
     else if (v.delta === null) warning = t('noCompass');
   }
+  // A buzz once when the walker turns the wrong way, then spoken guidance when the step changes.
+  if (warning === t('wrong') && $('warn').textContent !== warning) navigator.vibrate?.([200, 100, 200]);
+  announce(v);
   $('warn').hidden = !warning;
   setText('warn', warning);
   $('facing').hidden = v.arrived || v.mode !== 'indoor' || !stream;
+}
+
+// Spoken only when the step changes, using the phone's own voices (no network).
+function announce(v) {
+  const key = v.arrived ? 'arrived' : `${v.to.id} ${state.i}`;
+  // Say it again once if the first heading reading changes the direction already spoken.
+  const corrected = key === spoken && spokenTurn !== null && v.delta != null && v.turn !== spokenTurn.turn && spokenTurn.blind;
+  if (!voiceOn || (key === spoken && !corrected) || !globalThis.speechSynthesis) return;
+  spoken = key;
+  spokenTurn = { turn: v.turn, blind: v.delta == null };
+  say(v.arrived ? `${t('arrived')}. ${name(v.node)}` : `${t(v.turn)}. ${Math.round(v.distance)} ${lang === 'ar' ? 'متر إلى' : 'metres to'} ${name(v.to)}`);
+}
+function say(text) {
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = lang === 'ar' ? 'ar' : 'en';
+  speechSynthesis.speak(u);
+}
+
+let offline = 'saving';
+const showOffline = () => setText('offline', t(offline));
+async function keepOffline() {
+  if (!('serviceWorker' in navigator)) { offline = 'unsaved'; return showOffline(); }
+  try {
+    const registration = await navigator.serviceWorker.register('sw.js');
+    const failed = new Promise((_, reject) => {
+      const worker = registration.installing;
+      worker?.addEventListener('statechange', () => { if (worker.state === 'redundant' && !registration.active) reject(Error('install failed')); });
+    });
+    await Promise.race([navigator.serviceWorker.ready, failed]); // ready only after every file was stored
+    offline = 'saved';
+    navigator.storage?.persist?.();
+  } catch { offline = 'unsaved'; }
+  showOffline();
 }
 
 function render() {
@@ -176,12 +220,13 @@ async function begin() {
   // iOS grants motion access only from a tap, so ask before anything slow.
   // No automatic calibration: only a sign in the camera or the student's own tap says which way they face.
   try { await globalThis.DeviceOrientationEvent?.requestPermission?.(); } catch { /* shown as no compass */ }
-  const options = { allowUnverified: draft || g.demo };
+  const options = { allowUnverified: draft || g.demo, stepFree: $('stepFree').checked };
+  spoken = '';
   if (from === 'gps') {
     setText('homeStatus', t('locating'));
     try { pos = await locate(); } catch { setText('homeStatus', t('noLocation')); return; }
     if (!(pos.accuracy <= 30)) { setText('homeStatus', t('weak')); return; }
-    const closest = nearest(pos, to, options);
+    const closest = nearest(pos, to, { allowUnverified: options.allowUnverified });
     if (!closest) { setText('homeStatus', t('noRoute')); return; }
     const away = measure(pos, closest).distance;
     // Too far to guide: a straight arrow would point through buildings.
@@ -232,6 +277,7 @@ function end() {
   removeEventListener('deviceorientationabsolute', onMotion);
   stream = state = pos = yaw = compass = offset = northOffset = watch = wakeLock = lastSign = null;
   timers = [];
+  globalThis.speechSynthesis?.cancel();
   $('guide').hidden = true;
   $('home').hidden = false;
 }
@@ -247,9 +293,15 @@ $('lang').onclick = () => { lang = lang === 'ar' ? 'en' : 'ar'; localStorage.set
 $('start').onclick = begin;
 $('reached').onclick = () => send({ type: 'reached' });
 $('facing').onclick = calibrate;
+$('voice').onclick = () => {
+  voiceOn = !voiceOn;
+  $('voice').setAttribute('aria-pressed', String(voiceOn));
+  spoken = '';
+  if (voiceOn) update(); else globalThis.speechSynthesis?.cancel(); // iOS needs the first sound from a tap
+};
 $('stop').onclick = end;
 
 paint();
 try { g = validate(await load()); paint(); }
 catch { $('banner').hidden = false; setText('banner', t('loadError')); $('start').disabled = true; }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+keepOffline();
