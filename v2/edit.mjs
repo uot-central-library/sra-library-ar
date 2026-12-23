@@ -5,6 +5,7 @@ import { createFloorPlan } from './editor-floor-plan.mjs';
 import { drawPointPanel } from './editor-point-panel.mjs';
 import { setupPublishing } from './editor-publishing.mjs';
 import { setupQr } from './editor-qr.mjs';
+import { setupLibrary } from './editor-library.mjs';
 import { createVideoSurvey } from './editor-video.mjs';
 
 const KEY = 'uotnav.draft';
@@ -141,7 +142,7 @@ function render() {
   $('nodes').replaceChildren(...g.nodes.filter(n=>!indoorActive()||onFloor(n)).map(n => {
     const input = el('input', { type: 'radio', name: 'node', value: n.id, checked: n.id === selected });
     input.onchange = () => pick(n.id);
-    return el('label', {}, input, `${n.nameAr} (${[hasGeo(n) && 'خارج', hasLocal(n) && 'داخل'].filter(Boolean).join(' + ')}${hasLocal(n)?', '+floorOf(n):''})`);
+    return el('label', {}, input, `${n.signSeen ? '✓ ' : ''}${n.nameAr} (${[hasGeo(n) && 'خارج', hasLocal(n) && 'داخل'].filter(Boolean).join(' + ')}${hasLocal(n)?', '+floorOf(n):''})`);
   }));
   $('demo').checked = Boolean(g.demo);
   $('link').setAttribute('aria-pressed', String(linking));
@@ -187,6 +188,14 @@ $('import').onchange = async ev => {
   ev.target.value = '';
 };
 
+setupLibrary({ getGraph, status, replaceGraph: next => {
+  const before = JSON.stringify(g);
+  replace(next);
+  if (JSON.stringify(g) === before) return false;
+  // Land on the entrance, not on whatever point happens to be last.
+  selected = 'door'; floorArea = node('door')?.area; currentFloor = 'G'; render();
+  return true;
+} });
 await setupPublishing({ getGraph, replace, status, getBasis: () => basis, remember });
 setupQr({ getGraph, node, status });
 render();

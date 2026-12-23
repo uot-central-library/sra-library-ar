@@ -1,0 +1,728 @@
+{
+  "schema": 2,
+  "demo": true,
+  "areas": [
+    {
+      "id": "central-library",
+      "nameAr": "المكتبة المركزية",
+      "nameEn": "Central Library"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "cl-g-mid",
+      "area": "central-library",
+      "floor": "G",
+      "x": 0,
+      "y": 6,
+      "place": false,
+      "qr": true,
+      "nameAr": "الممر الوسطي، الأرضي",
+      "nameEn": "Central corridor, ground floor"
+    },
+    {
+      "id": "cl-g-lift",
+      "area": "central-library",
+      "floor": "G",
+      "x": 0,
+      "y": 7,
+      "place": false,
+      "qr": true,
+      "nameAr": "المصعد، الأرضي",
+      "nameEn": "Lift, ground floor"
+    },
+    {
+      "id": "cl-g-stairs",
+      "area": "central-library",
+      "floor": "G",
+      "x": 4,
+      "y": 7,
+      "place": false,
+      "qr": true,
+      "nameAr": "الدرج، الأرضي",
+      "nameEn": "Stairs, ground floor"
+    },
+    {
+      "id": "cl-g-toilet-m",
+      "area": "central-library",
+      "floor": "G",
+      "x": -2,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "مرافق الرجال، الأرضي",
+      "nameEn": "Men's toilets, ground floor",
+      "note": "مقاس بالمشي (2026-12-23)"
+    },
+    {
+      "id": "cl-g-toilet-w",
+      "area": "central-library",
+      "floor": "G",
+      "x": 2,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "مرافق النساء، الأرضي",
+      "nameEn": "Women's toilets, ground floor",
+      "note": "مقاس بالمشي (2026-12-23)"
+    },
+    {
+      "id": "cl-f1-mid",
+      "area": "central-library",
+      "floor": "1",
+      "x": 0,
+      "y": 6,
+      "place": false,
+      "qr": true,
+      "nameAr": "الممر الوسطي، الطابق 1",
+      "nameEn": "Central corridor, floor 1"
+    },
+    {
+      "id": "cl-f1-lift",
+      "area": "central-library",
+      "floor": "1",
+      "x": 0,
+      "y": 7,
+      "place": false,
+      "qr": true,
+      "nameAr": "المصعد، الطابق 1",
+      "nameEn": "Lift, floor 1"
+    },
+    {
+      "id": "cl-f1-stairs",
+      "area": "central-library",
+      "floor": "1",
+      "x": 4,
+      "y": 7,
+      "place": false,
+      "qr": true,
+      "nameAr": "الدرج، الطابق 1",
+      "nameEn": "Stairs, floor 1"
+    },
+    {
+      "id": "cl-f1-toilet",
+      "area": "central-library",
+      "floor": "1",
+      "x": -2,
+      "y": 9,
+      "place": true,
+      "qr": true,
+      "nameAr": "المرافق الصحية، الطابق 1",
+      "nameEn": "Toilets, floor 1"
+    },
+    {
+      "id": "cl-f2-mid",
+      "area": "central-library",
+      "floor": "2",
+      "x": 0,
+      "y": 6,
+      "place": false,
+      "qr": true,
+      "nameAr": "الممر الوسطي، الطابق 2",
+      "nameEn": "Central corridor, floor 2"
+    },
+    {
+      "id": "cl-f2-lift",
+      "area": "central-library",
+      "floor": "2",
+      "x": 0,
+      "y": 7,
+      "place": false,
+      "qr": true,
+      "nameAr": "المصعد، الطابق 2",
+      "nameEn": "Lift, floor 2"
+    },
+    {
+      "id": "cl-f2-stairs",
+      "area": "central-library",
+      "floor": "2",
+      "x": 4,
+      "y": 7,
+      "place": false,
+      "qr": true,
+      "nameAr": "الدرج، الطابق 2",
+      "nameEn": "Stairs, floor 2"
+    },
+    {
+      "id": "cl-f3-mid",
+      "area": "central-library",
+      "floor": "3",
+      "x": 0,
+      "y": 6,
+      "place": false,
+      "qr": true,
+      "nameAr": "الممر الوسطي، الطابق 3",
+      "nameEn": "Central corridor, floor 3"
+    },
+    {
+      "id": "cl-f3-lift",
+      "area": "central-library",
+      "floor": "3",
+      "x": 0,
+      "y": 7,
+      "place": false,
+      "qr": true,
+      "nameAr": "المصعد، الطابق 3",
+      "nameEn": "Lift, floor 3"
+    },
+    {
+      "id": "cl-f3-stairs",
+      "area": "central-library",
+      "floor": "3",
+      "x": 4,
+      "y": 7,
+      "place": false,
+      "qr": true,
+      "nameAr": "الدرج، الطابق 3",
+      "nameEn": "Stairs, floor 3"
+    },
+    {
+      "id": "cl-f3-toilet",
+      "area": "central-library",
+      "floor": "3",
+      "x": -2,
+      "y": 9,
+      "place": true,
+      "qr": true,
+      "nameAr": "المرافق الصحية، الطابق 3",
+      "nameEn": "Toilets, floor 3"
+    },
+    {
+      "id": "cl-g-west",
+      "area": "central-library",
+      "floor": "G",
+      "x": -8,
+      "y": 6,
+      "place": false,
+      "qr": true,
+      "nameAr": "الممر، اليسار",
+      "nameEn": "Corridor, left"
+    },
+    {
+      "id": "cl-g-east",
+      "area": "central-library",
+      "floor": "G",
+      "x": 7,
+      "y": 6,
+      "place": false,
+      "qr": true,
+      "nameAr": "الممر، اليمين",
+      "nameEn": "Corridor, right"
+    },
+    {
+      "id": "cl-g-fareast",
+      "area": "central-library",
+      "floor": "G",
+      "x": 17,
+      "y": 6,
+      "place": false,
+      "qr": true,
+      "nameAr": "الممر، الطرف الأيمن",
+      "nameEn": "Corridor, right end"
+    },
+    {
+      "id": "door",
+      "area": "central-library",
+      "floor": "G",
+      "x": 0,
+      "y": 0,
+      "place": true,
+      "qr": true,
+      "nameAr": "المدخل الرئيسي",
+      "nameEn": "Main entrance"
+    },
+    {
+      "id": "cl-g-info",
+      "area": "central-library",
+      "floor": "G",
+      "x": 1,
+      "y": 3,
+      "place": true,
+      "qr": true,
+      "nameAr": "الاستعلامات",
+      "nameEn": "Information desk",
+      "note": "مقاس بالمشي (2026-12-23)"
+    },
+    {
+      "id": "cl-g-hall2",
+      "area": "central-library",
+      "floor": "G",
+      "x": -4,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة المطالعة الهادئة 2 - 08C053",
+      "nameEn": "Quiet Reading Hall 2 - 08C053",
+      "note": "تعارض: لوحة الباب 08C053، والدليل يذكر 08C054"
+    },
+    {
+      "id": "cl-g-store",
+      "area": "central-library",
+      "floor": "G",
+      "x": 5.5,
+      "y": 7,
+      "place": false,
+      "qr": true,
+      "nameAr": "المخزن - 08S051",
+      "nameEn": "Storage - 08S051"
+    },
+    {
+      "id": "cl-g-media",
+      "area": "central-library",
+      "floor": "G",
+      "x": 7,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة الوسائط المتعددة",
+      "nameEn": "Multimedia Hall",
+      "note": "رمزها غير مؤكد: الدليل يعطيها 08C053 وهو المكتوب على باب قاعة المطالعة 2"
+    },
+    {
+      "id": "cl-g-hall1",
+      "area": "central-library",
+      "floor": "G",
+      "x": 12,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة المطالعة الهادئة 1 - 08C052",
+      "nameEn": "Quiet Reading Hall 1 - 08C052"
+    },
+    {
+      "id": "cl-g-club",
+      "area": "central-library",
+      "floor": "G",
+      "x": 18,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "نادي القراءة والمحادثة بالإنكليزية - 08V053",
+      "nameEn": "English Reading and Speaking Club - 08V053"
+    },
+    {
+      "id": "cl-g-staff",
+      "area": "central-library",
+      "floor": "G",
+      "x": -8,
+      "y": 5,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة الإداريين - 08G053",
+      "nameEn": "Administrators Hall - 08G053",
+      "note": "لوحة الباب تطابق الدليل"
+    },
+    {
+      "id": "cl-g-theses",
+      "area": "central-library",
+      "floor": "G",
+      "x": -11,
+      "y": 5,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة الأطاريح، الأرضي (موقعها غير مقاس)",
+      "nameEn": "Theses room, ground floor (position not measured)",
+      "note": "ليست في مخطط الدليل للأرضي. الموقع تخمين بجانب الإداريين"
+    },
+    {
+      "id": "cl-g-manager",
+      "area": "central-library",
+      "floor": "G",
+      "x": -4,
+      "y": 5,
+      "place": true,
+      "qr": true,
+      "nameAr": "المدير - 08G054",
+      "nameEn": "Director - 08G054"
+    },
+    {
+      "id": "cl-g-accounts",
+      "area": "central-library",
+      "floor": "G",
+      "x": 3.5,
+      "y": 5,
+      "place": true,
+      "qr": true,
+      "nameAr": "وحدة الحسابات - 08G051",
+      "nameEn": "Accounts Unit - 08G051"
+    },
+    {
+      "id": "cl-g-services",
+      "area": "central-library",
+      "floor": "G",
+      "x": 4.5,
+      "y": 5,
+      "place": true,
+      "qr": true,
+      "nameAr": "وحدة الخدمات - 08G052",
+      "nameEn": "Services Unit - 08G052"
+    },
+    {
+      "id": "cl-g-copy",
+      "area": "central-library",
+      "floor": "G",
+      "x": 7,
+      "y": 5,
+      "place": true,
+      "qr": true,
+      "nameAr": "الاستنساخ - 08V052",
+      "nameEn": "Copying - 08V052"
+    },
+    {
+      "id": "cl-g-discuss",
+      "area": "central-library",
+      "floor": "G",
+      "x": 14,
+      "y": 5,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة المناقشات - 08C051",
+      "nameEn": "Discussion Hall - 08C051"
+    },
+    {
+      "id": "cl-f1-theses",
+      "area": "central-library",
+      "floor": "1",
+      "x": -4,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة الرسائل والأطاريح - 08B051",
+      "nameEn": "Theses and Dissertations - 08B051"
+    },
+    {
+      "id": "cl-f1-refs",
+      "area": "central-library",
+      "floor": "1",
+      "x": 7,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة المراجع والدوريات (للدراسات العليا والموظفين) - 08B052",
+      "nameEn": "Reference and Periodicals (postgraduates and staff) - 08B052"
+    },
+    {
+      "id": "cl-f1-exit",
+      "area": "central-library",
+      "floor": "1",
+      "x": 18,
+      "y": 8,
+      "place": true,
+      "qr": true,
+      "nameAr": "الدرج الخارجي للطوارئ، الطابق 1",
+      "nameEn": "External emergency stairs, floor 1"
+    },
+    {
+      "id": "cl-f2-biruni",
+      "area": "central-library",
+      "floor": "2",
+      "x": -4,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة البيروني - 08B053",
+      "nameEn": "Al-Biruni Hall - 08B053"
+    },
+    {
+      "id": "cl-f2-khwarizmi",
+      "area": "central-library",
+      "floor": "2",
+      "x": 7,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة الخوارزمي - 08B054",
+      "nameEn": "Al-Khwarizmi Hall - 08B054"
+    },
+    {
+      "id": "cl-f2-services",
+      "area": "central-library",
+      "floor": "2",
+      "x": 0,
+      "y": 9,
+      "place": true,
+      "qr": true,
+      "nameAr": "الخدمات / التبريد المركزي",
+      "nameEn": "Services / central cooling"
+    },
+    {
+      "id": "cl-f2-exit",
+      "area": "central-library",
+      "floor": "2",
+      "x": 18,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "مخرج الطوارئ، الطابق 2",
+      "nameEn": "Emergency exit, floor 2"
+    },
+    {
+      "id": "cl-f3-jabir",
+      "area": "central-library",
+      "floor": "3",
+      "x": -4,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة جابر بن حيان - 08B055",
+      "nameEn": "Jabir ibn Hayyan Hall - 08B055",
+      "note": "اللوحة القديمة تبدلها مع قاعة ثابت: تأكد من لوحة الباب"
+    },
+    {
+      "id": "cl-f3-thabit",
+      "area": "central-library",
+      "floor": "3",
+      "x": 7,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "قاعة ثابت بن قرة - 08B056",
+      "nameEn": "Thabit ibn Qurra Hall - 08B056",
+      "note": "اللوحة القديمة تبدلها مع قاعة جابر: تأكد من لوحة الباب"
+    },
+    {
+      "id": "cl-f3-exit",
+      "area": "central-library",
+      "floor": "3",
+      "x": 18,
+      "y": 7,
+      "place": true,
+      "qr": true,
+      "nameAr": "مخرج الطوارئ، الطابق 3",
+      "nameEn": "Emergency exit, floor 3"
+    }
+  ],
+  "edges": [
+    {
+      "a": "cl-g-mid",
+      "b": "cl-g-lift",
+      "verified": true
+    },
+    {
+      "a": "cl-g-mid",
+      "b": "cl-g-stairs",
+      "verified": true
+    },
+    {
+      "a": "cl-g-mid",
+      "b": "cl-g-toilet-m",
+      "verified": true
+    },
+    {
+      "a": "cl-g-mid",
+      "b": "cl-g-toilet-w",
+      "verified": true
+    },
+    {
+      "a": "cl-f1-mid",
+      "b": "cl-f1-lift",
+      "verified": false
+    },
+    {
+      "a": "cl-f1-mid",
+      "b": "cl-f1-stairs",
+      "verified": false
+    },
+    {
+      "a": "cl-f1-mid",
+      "b": "cl-f1-toilet",
+      "verified": false
+    },
+    {
+      "a": "cl-f2-mid",
+      "b": "cl-f2-lift",
+      "verified": false
+    },
+    {
+      "a": "cl-f2-mid",
+      "b": "cl-f2-stairs",
+      "verified": false
+    },
+    {
+      "a": "cl-f3-mid",
+      "b": "cl-f3-lift",
+      "verified": false
+    },
+    {
+      "a": "cl-f3-mid",
+      "b": "cl-f3-stairs",
+      "verified": false
+    },
+    {
+      "a": "cl-f3-mid",
+      "b": "cl-f3-toilet",
+      "verified": false
+    },
+    {
+      "a": "cl-g-mid",
+      "b": "cl-g-west",
+      "verified": false
+    },
+    {
+      "a": "cl-g-mid",
+      "b": "cl-g-east",
+      "verified": false
+    },
+    {
+      "a": "cl-g-east",
+      "b": "cl-g-fareast",
+      "verified": false
+    },
+    {
+      "a": "cl-g-mid",
+      "b": "door",
+      "verified": true
+    },
+    {
+      "a": "cl-g-mid",
+      "b": "cl-g-info",
+      "verified": true
+    },
+    {
+      "a": "cl-g-mid",
+      "b": "cl-g-hall2",
+      "verified": true
+    },
+    {
+      "a": "cl-g-east",
+      "b": "cl-g-store",
+      "verified": false
+    },
+    {
+      "a": "cl-g-east",
+      "b": "cl-g-media",
+      "verified": false
+    },
+    {
+      "a": "cl-g-fareast",
+      "b": "cl-g-hall1",
+      "verified": false
+    },
+    {
+      "a": "cl-g-fareast",
+      "b": "cl-g-club",
+      "verified": false
+    },
+    {
+      "a": "cl-g-west",
+      "b": "cl-g-staff",
+      "verified": false
+    },
+    {
+      "a": "cl-g-west",
+      "b": "cl-g-theses",
+      "verified": false
+    },
+    {
+      "a": "cl-g-west",
+      "b": "cl-g-manager",
+      "verified": false
+    },
+    {
+      "a": "cl-g-east",
+      "b": "cl-g-accounts",
+      "verified": false
+    },
+    {
+      "a": "cl-g-east",
+      "b": "cl-g-services",
+      "verified": false
+    },
+    {
+      "a": "cl-g-east",
+      "b": "cl-g-copy",
+      "verified": false
+    },
+    {
+      "a": "cl-g-fareast",
+      "b": "cl-g-discuss",
+      "verified": false
+    },
+    {
+      "a": "cl-f1-mid",
+      "b": "cl-f1-theses",
+      "verified": false
+    },
+    {
+      "a": "cl-f1-mid",
+      "b": "cl-f1-refs",
+      "verified": false
+    },
+    {
+      "a": "cl-f1-refs",
+      "b": "cl-f1-exit",
+      "verified": false
+    },
+    {
+      "a": "cl-f2-mid",
+      "b": "cl-f2-biruni",
+      "verified": false
+    },
+    {
+      "a": "cl-f2-mid",
+      "b": "cl-f2-khwarizmi",
+      "verified": false
+    },
+    {
+      "a": "cl-f2-mid",
+      "b": "cl-f2-services",
+      "verified": false
+    },
+    {
+      "a": "cl-f2-khwarizmi",
+      "b": "cl-f2-exit",
+      "verified": false
+    },
+    {
+      "a": "cl-f3-mid",
+      "b": "cl-f3-jabir",
+      "verified": false
+    },
+    {
+      "a": "cl-f3-mid",
+      "b": "cl-f3-thabit",
+      "verified": false
+    },
+    {
+      "a": "cl-f3-thabit",
+      "b": "cl-f3-exit",
+      "verified": false
+    },
+    {
+      "a": "cl-g-stairs",
+      "b": "cl-f1-stairs",
+      "vertical": "stairs",
+      "verified": false
+    },
+    {
+      "a": "cl-g-lift",
+      "b": "cl-f1-lift",
+      "vertical": "elevator",
+      "verified": false
+    },
+    {
+      "a": "cl-f1-stairs",
+      "b": "cl-f2-stairs",
+      "vertical": "stairs",
+      "verified": false
+    },
+    {
+      "a": "cl-f1-lift",
+      "b": "cl-f2-lift",
+      "vertical": "elevator",
+      "verified": false
+    },
+    {
+      "a": "cl-f2-stairs",
+      "b": "cl-f3-stairs",
+      "vertical": "stairs",
+      "verified": false
+    },
+    {
+      "a": "cl-f2-lift",
+      "b": "cl-f3-lift",
+      "vertical": "elevator",
+      "verified": false
+    }
+  ]
+}

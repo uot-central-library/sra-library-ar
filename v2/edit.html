@@ -46,6 +46,7 @@
       <button id="addFloor" type="button">إضافة طابق</button>
     </div>
     <p class="small">1) ارفع صورة المخطط (لا تُرسل). 2) اضغط نقطتين بينهما مسافة تعرفها. 3) حدد باب المبنى أو نقطة من الطابق واضغط موقعها؛ إذا كان الطابق فارغاً اضغط أول نقطة مرجعية. 4) اضغط نقاط الممر بالترتيب.</p>
+    <div class="row"><button id="movePoint" type="button">انقل النقطة المحددة بالضغط على المخطط</button></div>
     <label>صورة المخطط <input id="planFile" type="file" accept="image/*"></label>
     <label>المسافة الحقيقية بين نقطتي المقياس (م) <input id="metres" type="number" min="0.5" step="0.1"></label>
     <p id="planStatus" role="status"></p>
@@ -93,6 +94,7 @@
     <button id="test" type="button">فحص المسودة</button>
     <button id="export" type="button">تنزيل graph.json</button>
   </div>
+  <div class="row"><button id="loadLibrary" type="button">حمّل خارطة المكتبة (من الملصق)</button></div>
   <div class="row"><button id="fresh" type="button">خريطة فارغة جديدة</button></div>
   <label>استيراد ملف <input id="import" type="file" accept=".json,application/json"></label>
   <h2 class="editor-step"><span aria-hidden="true">04</span> النشر والإصدارات</h2>

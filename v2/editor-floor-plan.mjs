@@ -1,9 +1,10 @@
 import { floorOf, hasLocal, sameFrame } from './graph.mjs';
 import { $ } from './ui.mjs';
+import { AREA, PLANS } from './editor-library.mjs';
 
 export function createFloorPlan({ getGraph, getSelected, node, change, addNode, pick, status, getFloor, getArea }) {
   // Floor plan: two scale taps, then the door, then the corridor. x/y are metres from the door.
-  let image = null, scale = [], anchor = null, currentKey=null;
+  let image = null, scale = [], anchor = null, currentKey=null, moving = false;
   const plans=new Map(), planArea=getArea;
   const key=()=>JSON.stringify([getArea()??'',getFloor()]);
   function switchPlan() {
@@ -15,6 +16,18 @@ export function createFloorPlan({ getGraph, getSelected, node, change, addNode, 
     ({image,scale,anchor}=saved??{image:null,scale:[],anchor:null});
     $('metres').value=saved?.metres??'';
     $('planFile').value='';
+    moving = false;
+  }
+  // The library's plan is already scaled and anchored; a file chosen by hand replaces it.
+  function loadPreset(preset, forKey) {
+    if (!preset) return;
+    const img = new Image();
+    img.onload = () => {
+      if (!preset || forKey !== key() || image) return;
+      image = img; scale = preset.scale.map(p => ({ ...p })); anchor = { ...preset.anchor }; $('metres').value = preset.metres;
+      drawPlan();
+    };
+    img.src = preset.src;
   }
   const pixelsPerMetre = () => (scale.length === 2 && Number($('metres').value) > 0 ? Math.hypot(scale[1].x - scale[0].x, scale[1].y - scale[0].y) / Number($('metres').value) : 0);
   const toPixel = n => ({ x: anchor.px + (n.x - anchor.x) * pixelsPerMetre(), y: anchor.py - (n.y - anchor.y) * pixelsPerMetre() });
@@ -22,6 +35,9 @@ export function createFloorPlan({ getGraph, getSelected, node, change, addNode, 
   function drawPlan() {
     switchPlan();
     const c = $('plan');
+    // Asked on every draw, so loading the library map brings its plan up without changing floor.
+    // Only then: the map's points are what the plan is anchored to.
+    if (!image && getArea() === AREA && node(`cl-${getFloor() === 'G' ? 'g' : `f${getFloor()}`}-lift`)) loadPreset(PLANS[getFloor()], key());
     if (!image) {c.width=c.height=0;$('planStatus').textContent='اختر مخطط هذا الطابق.';return;}
     c.width = image.naturalWidth;
     c.height = image.naturalHeight;
@@ -54,6 +70,12 @@ export function createFloorPlan({ getGraph, getSelected, node, change, addNode, 
     img.src = url;
   };
   $('metres').oninput = drawPlan;
+  $('movePoint').onclick = () => {
+    const n = node(getSelected());
+    if (!anchor || !pixelsPerMetre() || !n || n.area !== planArea() || floorOf(n) !== getFloor()) return status('اختر نقطة من هذا الطابق أولاً.');
+    moving = n.id;
+    status(`اضغط على المخطط مكان: ${n.nameAr}`);
+  };
   $('plan').onclick = ev => {
     switchPlan();
     if (!image) return;
@@ -75,6 +97,12 @@ export function createFloorPlan({ getGraph, getSelected, node, change, addNode, 
       anchor = { px: p.x, py: p.y, ...local, id: chosen.id };
       if (!hasLocal(chosen)) change(d => Object.assign(node(getSelected(), d), local, { floor: getFloor() }));
       return drawPlan();
+    }
+    if (moving) {
+      const id = moving; moving = false;
+      if (id !== getSelected()) return status('تغير التحديد، فما انتقلت نقطة.');
+      const round = v => Math.round(v * 10) / 10;
+      return change(d => Object.assign(node(id, d), { x: round(anchor.x + (p.x - anchor.px) / ppm), y: round(anchor.y - (p.y - anchor.py) / ppm) }));
     }
     const hit = getGraph().nodes.filter(n => hasLocal(n) && n.area === planArea() && floorOf(n)===getFloor()).find(n => Math.hypot(toPixel(n).x - p.x, toPixel(n).y - p.y) < Math.max($('plan').width, image.naturalHeight) / 40);
     if (hit) return pick(hit.id);

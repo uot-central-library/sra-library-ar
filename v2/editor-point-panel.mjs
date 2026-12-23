@@ -1,6 +1,7 @@
 import { floorOf, hasGeo, hasLocal, measure, sameFrame, verticalBetween } from './graph.mjs';
 import { $, el } from './ui.mjs';
 import { moveToArea } from './places.mjs';
+import { signPhoto } from './editor-library.mjs';
 
 export function drawPointPanel({ g, selected, node, change, newId, setSelected, render }) {
   // Which building a point belongs to. Area ids are permanent, like node ids.
@@ -83,7 +84,7 @@ export function drawPointPanel({ g, selected, node, change, newId, setSelected, 
       const near = neighbours[0]?.other.id ?? null;
       if (change(d => { d.nodes = d.nodes.filter(x => x.id !== n.id); d.edges = d.edges.filter(e => e.a !== n.id && e.b !== n.id); })) { setSelected(near); render(); }
     };
-    $('selected').replaceChildren(el('h2', {}, 'النقطة المحددة'), text('الاسم بالعربية', 'nameAr'), text('الاسم بالإنكليزية', 'nameEn'),
+    $('selected').replaceChildren(el('h2', {}, 'النقطة المحددة'), ...(n.note ? [el('p', { className: 'small' }, n.note)] : []), signPhoto(n, () => set('signSeen', true)), text('الاسم بالعربية', 'nameAr'), text('الاسم بالإنكليزية', 'nameEn'),
       areaPicker(n), ...(hasLocal(n)?[el('p',{},`الطابق: ${floorOf(n)}`), metres('يمين المدخل (م، السالب يسار)', 'x'), metres('إلى الداخل من المدخل (م)', 'y')]:[]), gps, flag('مكان يختاره الطالب (بداية أو وجهة)', 'place'), flag('لها ملصق QR', 'qr'),
       el('label', {}, 'اتجاه وجه الطالب مقابل الملصق (درجة على المخطط)', face), el('div', { className: 'row' }, ...toward), floorLink, ...edges, remove);
   }
