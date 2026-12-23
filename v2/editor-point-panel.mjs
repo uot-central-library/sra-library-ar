@@ -1,4 +1,4 @@
-import { floorOf, hasLocal, measure, sameFrame, verticalBetween } from './graph.mjs';
+import { floorOf, hasGeo, hasLocal, measure, sameFrame, verticalBetween } from './graph.mjs';
 import { $, el } from './ui.mjs';
 import { moveToArea } from './places.mjs';
 
@@ -39,6 +39,17 @@ export function drawPointPanel({ g, selected, node, change, newId, setSelected, 
       input.onchange = () => set(key, input.checked);
       return el('label', {}, input, label);
     };
+    // Correcting a drafted position after walking it: metres on the floor plan, or this phone's GPS outdoors.
+    const metres = (label, key) => {
+      const input = el('input', { type: 'number', step: 0.1, value: n[key] ?? '', name: key });
+      input.onchange = () => { if (input.value !== '') set(key, Number(input.value)); };
+      return el('label', {}, label, input);
+    };
+    const gps = el('button', { id: 'setGps', type: 'button', textContent: hasGeo(n) ? 'حدّث موقع GPS لهذه النقطة' : 'ثبّت موقعي (GPS) على هذه النقطة' });
+    gps.onclick = () => navigator.geolocation.getCurrentPosition(p => {
+      if (p.coords.accuracy > 20) return alert(`دقة GPS ضعيفة (±${Math.round(p.coords.accuracy)} م). أعد المحاولة.`);
+      change(d => Object.assign(node(n.id, d), { lat: Number(p.coords.latitude.toFixed(6)), lon: Number(p.coords.longitude.toFixed(6)) }));
+    }, () => alert('تعذر تحديد الموقع.'), { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
     const face = el('input', { type: 'number', step: 1, value: n.face ?? '', name: 'face' });
     face.onchange = () => set('face', face.value === '' ? null : Number(face.value));
     // Facing is offered as "toward a neighbour", which is easier than degrees.
@@ -73,7 +84,7 @@ export function drawPointPanel({ g, selected, node, change, newId, setSelected, 
       if (change(d => { d.nodes = d.nodes.filter(x => x.id !== n.id); d.edges = d.edges.filter(e => e.a !== n.id && e.b !== n.id); })) { setSelected(near); render(); }
     };
     $('selected').replaceChildren(el('h2', {}, 'النقطة المحددة'), text('الاسم بالعربية', 'nameAr'), text('الاسم بالإنكليزية', 'nameEn'),
-      areaPicker(n), ...(hasLocal(n)?[el('p',{},`الطابق: ${floorOf(n)}`)]:[]), flag('مكان يختاره الطالب (بداية أو وجهة)', 'place'), flag('لها ملصق QR', 'qr'),
+      areaPicker(n), ...(hasLocal(n)?[el('p',{},`الطابق: ${floorOf(n)}`), metres('يمين المدخل (م، السالب يسار)', 'x'), metres('إلى الداخل من المدخل (م)', 'y')]:[]), gps, flag('مكان يختاره الطالب (بداية أو وجهة)', 'place'), flag('لها ملصق QR', 'qr'),
       el('label', {}, 'اتجاه وجه الطالب مقابل الملصق (درجة على المخطط)', face), el('div', { className: 'row' }, ...toward), floorLink, ...edges, remove);
   }
   drawSelected();
