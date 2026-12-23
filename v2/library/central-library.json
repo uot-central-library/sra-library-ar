@@ -213,12 +213,23 @@
       "id": "cl-g-fareast",
       "area": "central-library",
       "floor": "G",
-      "x": 17,
+      "x": 12,
       "y": 6,
       "place": false,
       "qr": true,
       "nameAr": "الممر، الطرف الأيمن",
       "nameEn": "Corridor, right end"
+    },
+    {
+      "id": "cl-g-office",
+      "area": "central-library",
+      "floor": "G",
+      "x": 4.5,
+      "y": 6,
+      "place": false,
+      "qr": true,
+      "nameAr": "باب وحدات الخدمة",
+      "nameEn": "Offices side door"
     },
     {
       "id": "door",
@@ -251,9 +262,9 @@
       "y": 7,
       "place": true,
       "qr": true,
-      "nameAr": "قاعة المطالعة الهادئة 2 - 08C053",
-      "nameEn": "Quiet Reading Hall 2 - 08C053",
-      "note": "تعارض: لوحة الباب 08C053، والدليل يذكر 08C054"
+      "nameAr": "قاعة المطالعة الهادئة 2",
+      "nameEn": "Quiet Reading Hall 2",
+      "note": "تعارض: ذُكر أن لوحتها 08C053 وهو المصور على باب الوسائط المتعددة، والدليل يعطيها 08C054. صوّر لوحتها"
     },
     {
       "id": "cl-g-store",
@@ -274,9 +285,9 @@
       "y": 7,
       "place": true,
       "qr": true,
-      "nameAr": "قاعة الوسائط المتعددة",
-      "nameEn": "Multimedia Hall",
-      "note": "رمزها غير مؤكد: الدليل يعطيها 08C053 وهو المكتوب على باب قاعة المطالعة 2"
+      "nameAr": "قاعة الوسائط المتعددة - 08C053",
+      "nameEn": "Multimedia Hall - 08C053",
+      "note": "لوحة الباب 08C053 (من فيديو المشي). تأكد من رمز لوحة قاعة المطالعة 2 لأنه مذكور نفسه"
     },
     {
       "id": "cl-g-hall1",
@@ -339,7 +350,7 @@
       "id": "cl-g-accounts",
       "area": "central-library",
       "floor": "G",
-      "x": 3.5,
+      "x": 4,
       "y": 5,
       "place": true,
       "qr": true,
@@ -347,26 +358,26 @@
       "nameEn": "Accounts Unit - 08G051"
     },
     {
-      "id": "cl-g-services",
-      "area": "central-library",
-      "floor": "G",
-      "x": 4.5,
-      "y": 5,
-      "place": true,
-      "qr": true,
-      "nameAr": "وحدة الخدمات - 08G052",
-      "nameEn": "Services Unit - 08G052"
-    },
-    {
       "id": "cl-g-copy",
       "area": "central-library",
       "floor": "G",
-      "x": 7,
-      "y": 5,
+      "x": 5.5,
+      "y": 4,
       "place": true,
       "qr": true,
-      "nameAr": "الاستنساخ - 08V052",
-      "nameEn": "Copying - 08V052"
+      "nameAr": "وحدة الطبع والاستنساخ - 08V052",
+      "nameEn": "Printing and Copying Unit - 08V052"
+    },
+    {
+      "id": "cl-g-services",
+      "area": "central-library",
+      "floor": "G",
+      "x": 7,
+      "y": 4,
+      "place": true,
+      "qr": true,
+      "nameAr": "وحدة الخدمات - 08G052",
+      "nameEn": "Service Unit - 08G052"
     },
     {
       "id": "cl-g-discuss",
@@ -560,13 +571,18 @@
     },
     {
       "a": "cl-g-mid",
+      "b": "cl-g-office",
+      "verified": true
+    },
+    {
+      "a": "cl-g-office",
       "b": "cl-g-east",
-      "verified": false
+      "verified": true
     },
     {
       "a": "cl-g-east",
       "b": "cl-g-fareast",
-      "verified": false
+      "verified": true
     },
     {
       "a": "cl-g-mid",
@@ -591,17 +607,17 @@
     {
       "a": "cl-g-east",
       "b": "cl-g-media",
-      "verified": false
+      "verified": true
     },
     {
       "a": "cl-g-fareast",
       "b": "cl-g-hall1",
-      "verified": false
+      "verified": true
     },
     {
       "a": "cl-g-fareast",
       "b": "cl-g-club",
-      "verified": false
+      "verified": true
     },
     {
       "a": "cl-g-west",
@@ -619,24 +635,24 @@
       "verified": false
     },
     {
-      "a": "cl-g-east",
+      "a": "cl-g-office",
       "b": "cl-g-accounts",
-      "verified": false
+      "verified": true
     },
     {
-      "a": "cl-g-east",
-      "b": "cl-g-services",
-      "verified": false
-    },
-    {
-      "a": "cl-g-east",
+      "a": "cl-g-accounts",
       "b": "cl-g-copy",
-      "verified": false
+      "verified": true
+    },
+    {
+      "a": "cl-g-copy",
+      "b": "cl-g-services",
+      "verified": true
     },
     {
       "a": "cl-g-fareast",
       "b": "cl-g-discuss",
-      "verified": false
+      "verified": true
     },
     {
       "a": "cl-f1-mid",
