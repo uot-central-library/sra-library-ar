@@ -32,6 +32,8 @@ export function mergeLibrary(current, draft) {
   const key = e => [e.a, e.b].sort().join(' ');
   const edges = new Map(next.edges.map(e => [key(e), e]));
   for (const e of current.edges) {
+    // An earlier draft's straight line into the hall; the walked path goes through the vestibule.
+    if (key(e) === 'cl-g-hall2 cl-g-mid') continue;
     if (!ids.has(e.a) || !ids.has(e.b)) continue;
     const same = edges.get(key(e));
     if (same) { for (const flag of ['verified', 'closed', 'stairs']) if (e[flag]) same[flag] = true; }

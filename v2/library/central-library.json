@@ -191,12 +191,12 @@
       "id": "cl-g-west",
       "area": "central-library",
       "floor": "G",
-      "x": -8,
+      "x": -4,
       "y": 6,
       "place": false,
       "qr": true,
-      "nameAr": "الممر، اليسار",
-      "nameEn": "Corridor, left"
+      "nameAr": "مدخل الجناح الأيسر",
+      "nameEn": "Left wing vestibule"
     },
     {
       "id": "cl-g-east",
@@ -304,19 +304,19 @@
       "id": "cl-g-staff",
       "area": "central-library",
       "floor": "G",
-      "x": -8,
-      "y": 5,
+      "x": -6,
+      "y": 6,
       "place": true,
       "qr": true,
       "nameAr": "قاعة الإداريين - 08G053",
       "nameEn": "Administrators Hall - 08G053",
-      "note": "لوحة الباب تطابق الدليل"
+      "note": "اللوحة قدامك بمدخل الجناح الأيسر (من فيديو المشي)"
     },
     {
       "id": "cl-g-theses",
       "area": "central-library",
       "floor": "G",
-      "x": -11,
+      "x": -8,
       "y": 5,
       "place": true,
       "qr": true,
@@ -556,7 +556,7 @@
     {
       "a": "cl-g-mid",
       "b": "cl-g-west",
-      "verified": false
+      "verified": true
     },
     {
       "a": "cl-g-mid",
@@ -579,7 +579,7 @@
       "verified": true
     },
     {
-      "a": "cl-g-mid",
+      "a": "cl-g-west",
       "b": "cl-g-hall2",
       "verified": true
     },
